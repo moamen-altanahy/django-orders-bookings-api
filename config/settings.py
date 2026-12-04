@@ -88,7 +88,8 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "static/"
-STATIC_ROOT = BASE_DIR / "staticfiles"
+# على استضافة serverless المجلد الوحيد القابل للكتابة هو /tmp، فبنجمع الملفات هناك
+STATIC_ROOT = Path(os.environ.get("STATIC_ROOT") or (BASE_DIR / "staticfiles"))
 
 # ملفات الإدارة الثابتة بتتقدم من نفس التطبيق (WhiteNoise) لأن الاستضافة serverless
 STORAGES = {
