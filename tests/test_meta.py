@@ -3,8 +3,17 @@ import pytest
 pytestmark = pytest.mark.django_db
 
 
-def test_index_lists_endpoints(client):
+def test_home_page_renders(client):
     r = client.get("/")
+    assert r.status_code == 200
+    assert r["Content-Type"].startswith("text/html")
+    body = r.content.decode()
+    assert "Orders and Bookings API" in body
+    assert "/api/health/" in body
+
+
+def test_api_root_lists_endpoints(client):
+    r = client.get("/api/")
     assert r.status_code == 200
     body = r.json()
     assert body["service"] == "Orders and Bookings API"

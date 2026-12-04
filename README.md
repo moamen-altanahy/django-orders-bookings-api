@@ -125,19 +125,21 @@ pytest
 
 قاعدة البيانات PostgreSQL مستضافة، والترحيلات متطبقة عليها. في النسخة المستضافة مفيش Redis ولا Celery worker، فالإشعارات بتتنفذ في نفس الطلب (`CELERY_TASK_ALWAYS_EAGER`) وبتتسجل في قاعدة البيانات زي ما هي.
 
-حسابات للتجربة (كلها بنفس كلمة السر `Demo12345!`):
+الصفحة الرئيسية `/` بتعرض وصف الخدمة وحالة قاعدة البيانات، و`/api/` بترجع نفس الوصف في JSON.
+
+حسابات البداية (كلها بنفس كلمة السر `Start12345!`، وغيّرها قبل الاستخدام الحقيقي):
 
 | المستخدم | الدور |
 | --- | --- |
-| `demo` | عميل |
+| `client` | عميل |
 | `staff` | موظف |
 | `admin` | مدير |
 
-تسجيل الدخول: `POST /api/auth/login/` بالجسم `{"username": "demo", "password": "Demo12345!"}`، وبعدها ابعت `Authorization: Bearer <access>`.
+تسجيل الدخول: `POST /api/auth/login/` بالجسم `{"username": "client", "password": "Start12345!"}`، وبعدها ابعت `Authorization: Bearer <access>`.
 
 ## English summary
 
-A REST API for orders and bookings built with Django and Django REST Framework. Customers register, create orders and see only their own; staff see every order and move it through the status flow; admins also edit and delete orders and manage users and roles. Order status follows a fixed flow (pending → confirmed → in progress → completed, with cancellation from pending or confirmed) and any other transition is rejected. Every change writes a notification, sent through a Celery queue when a broker is configured and inline otherwise, and stored for the customer to read. Each user has a request rate limit that answers 429 with `Retry-After`. PostgreSQL through `DATABASE_URL` (SQLite locally), Docker Compose for Postgres + Redis + the API + a worker, JWT authentication, and 50 tests covering auth, permissions, status transitions, notifications and throttling.
+A REST API for orders and bookings built with Django and Django REST Framework. Customers register, create orders and see only their own; staff see every order and move it through the status flow; admins also edit and delete orders and manage users and roles. Order status follows a fixed flow (pending → confirmed → in progress → completed, with cancellation from pending or confirmed) and any other transition is rejected. Every change writes a notification, sent through a Celery queue when a broker is configured and inline otherwise, and stored for the customer to read. Each user has a request rate limit that answers 429 with `Retry-After`. PostgreSQL through `DATABASE_URL` (SQLite locally), Docker Compose for Postgres + Redis + the API + a worker, JWT authentication, and 51 tests covering auth, permissions, status transitions, notifications and throttling.
 
 Run it:
 
@@ -146,4 +148,4 @@ docker compose up --build
 docker compose exec web python manage.py createsuperuser
 ```
 
-Live instance: https://django-orders-bookings-api.vercel.app
+Live instance: https://django-orders-bookings-api.vercel.app (the home page describes the service and shows the database status; `/api/` returns the same as JSON). Starter accounts are `client`, `staff` and `admin` with password `Start12345!` - change them before real use.

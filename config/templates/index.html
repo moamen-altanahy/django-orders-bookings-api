@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orders and Bookings API</title>
+<style>
+  :root { --ink:#101828; --muted:#475467; --line:#e4e7ec; --accent:#0f766e; --bg:#f8fafc; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+    font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:32px 20px 64px; }
+  .eyebrow { margin:0 0 8px; color:var(--accent); font-size:13px; letter-spacing:.08em; text-transform:uppercase; font-weight:600; }
+  h1 { margin:0 0 12px; font-size:30px; line-height:1.2; letter-spacing:-.01em; }
+  .lead { margin:0 0 12px; color:var(--muted); font-size:17px; }
+  .ar { margin:0 0 16px; color:var(--muted); font-size:16px; text-align:right; direction:rtl; }
+  .status { display:inline-block; margin:4px 0 18px; padding:6px 12px; border-radius:999px;
+    background:#ecfdf5; color:#065f46; font-size:14px; border:1px solid #a7f3d0; }
+  .status.down { background:#fef3f2; color:#b42318; border-color:#fecdca; }
+  nav a { display:inline-block; margin:0 14px 8px 0; color:var(--accent); text-decoration:none; font-weight:600; font-size:15px; }
+  nav a:hover { text-decoration:underline; }
+  h2 { margin:32px 0 10px; font-size:19px; }
+  ul { margin:0; padding-left:20px; color:var(--muted); }
+  li { margin:0 0 10px; }
+  li strong { color:var(--ink); }
+  table { width:100%; border-collapse:collapse; font-size:14px; background:#fff; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  th, td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { background:#f2f4f7; font-size:12px; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); }
+  tr:last-child td { border-bottom:0; }
+  code, pre { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:13px; }
+  pre { margin:0 0 10px; padding:14px; background:#101828; color:#e6edf3; border-radius:10px; overflow-x:auto; }
+  .note { color:var(--muted); font-size:14px; }
+  footer { margin-top:36px; padding-top:16px; border-top:1px solid var(--line); color:var(--muted); font-size:14px; }
+  @media (max-width:420px) { h1 { font-size:25px; } table { font-size:13px; } th, td { padding:8px; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow">Django REST Framework · PostgreSQL</p>
+    <h1>Orders and Bookings API</h1>
+    <p class="lead">A REST service for orders and bookings: accounts with roles, a fixed status flow for every order, a notification on every change, and a rate limit for each user.</p>
+    <p class="ar" lang="ar">خدمة REST للطلبات والحجوزات: حسابات بأدوار، ومسار حالات ثابت لكل طلب، وإشعار مع كل تغيير، وحد لعدد الطلبات لكل مستخدم.</p>
+    <p class="status" id="status">Checking the service…</p>
+    <nav>
+      <a href="https://github.com/moamen-altanahy/django-orders-bookings-api">Code on GitHub</a>
+      <a href="/admin/">Admin</a>
+      <a href="/api/">Service JSON</a>
+    </nav>
+  </header>
+
+  <section>
+    <h2>What it does</h2>
+    <ul>
+      <li><strong>Roles.</strong> Customers register themselves, see only their own orders and can cancel one while it is pending. Staff see every order and move it along. Admins also edit orders, manage users and set roles.</li>
+      <li><strong>Status flow.</strong> pending to confirmed to in progress to completed, with cancellation from pending or confirmed. Any other transition answers 400.</li>
+      <li><strong>Notifications.</strong> Every status change writes a notification for the customer, sent through Celery when a broker is configured and inline otherwise.</li>
+      <li><strong>Rate limit.</strong> Each user has a request budget per minute; past it the API answers 429 with a <code>Retry-After</code> header.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Endpoints</h2>
+    <table>
+      <tr><th>Method</th><th>Path</th><th>Who</th></tr>
+      <tr><td>POST</td><td><code>/api/auth/register/</code></td><td>Anyone</td></tr>
+      <tr><td>POST</td><td><code>/api/auth/login/</code></td><td>Anyone</td></tr>
+      <tr><td>GET</td><td><code>/api/auth/me/</code></td><td>Signed in</td></tr>
+      <tr><td>GET / POST</td><td><code>/api/orders/</code></td><td>Signed in (own orders)</td></tr>
+      <tr><td>GET / PATCH / DELETE</td><td><code>/api/orders/{id}/</code></td><td>Owner or staff</td></tr>
+      <tr><td>POST</td><td><code>/api/orders/{id}/status/</code></td><td>Staff, admin</td></tr>
+      <tr><td>GET</td><td><code>/api/notifications/</code></td><td>Signed in</td></tr>
+      <tr><td>GET / PATCH</td><td><code>/api/users/</code></td><td>Admin</td></tr>
+      <tr><td>GET</td><td><code>/api/health/</code></td><td>Anyone</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>Calling it</h2>
+    <pre>curl -s https://django-orders-bookings-api.vercel.app/api/auth/login/ \
+  -H 'Content-Type: application/json' \
+  -d '{"username": "&lt;account&gt;", "password": "&lt;password&gt;"}'
+
+curl -s https://django-orders-bookings-api.vercel.app/api/orders/ \
+  -H "Authorization: Bearer $ACCESS"</pre>
+    <p class="note">Send the access token as <code>Authorization: Bearer &lt;access&gt;</code>. Starter accounts and the full reference are in the repository README.</p>
+  </section>
+
+  <footer>Python, Django, PostgreSQL, Celery, Docker. The service runs on a hosted PostgreSQL database.</footer>
+</main>
+<script>
+fetch("/api/health/").then(function(r){return r.json();}).then(function(j){
+  var el=document.getElementById("status");
+  if(j.database){el.textContent="Service up · database connected";}
+  else{el.textContent="Service up · database unreachable";el.className="status down";}
+}).catch(function(){
+  var el=document.getElementById("status");
+  el.textContent="Service unreachable";el.className="status down";
+});
+</script>
+</body>
+</html>

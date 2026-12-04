@@ -1,4 +1,5 @@
 from django.db import connection
+from django.shortcuts import render
 from django.http import JsonResponse
 
 
@@ -13,7 +14,12 @@ def _db_ok():
 
 
 def index(request):
-    """نقطة البداية: وصف الخدمة وقائمة المسارات."""
+    """الصفحة الرئيسية: وصف الخدمة وحالة قاعدة البيانات."""
+    return render(request, "index.html")
+
+
+def api_root(request):
+    """وصف الخدمة وقائمة المسارات في صيغة JSON."""
     return JsonResponse(
         {
             "service": "Orders and Bookings API",
