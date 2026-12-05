@@ -1,151 +1,219 @@
-# API الطلبات والحجوزات
+# Orders and Bookings API
 
-API بسيط لإدارة الطلبات والحجوزات، فيه صلاحيات لكل دور، وحالة لكل طلب، وإشعارات بتتبعت في الخلفية، وحد لعدد الطلبات لكل مستخدم.
+[![tests](https://github.com/moamen-altanahy/django-orders-bookings-api/actions/workflows/tests.yml/badge.svg)](https://github.com/moamen-altanahy/django-orders-bookings-api/actions/workflows/tests.yml)
 
-## الأدوار
+A REST API for a small service business: customers place orders and bookings, staff move them
+through a fixed status flow, and admins manage users. Every change writes a notification for the
+customer. Built with Django and Django REST Framework, JWT authentication, Celery, PostgreSQL and
+Docker.
 
-- **العميل (customer)**: بيسجل حساب جديد لنفسه، يعمل طلب، يشوف طلباته بس، ويقدر يلغي طلبه وهو لسه في الانتظار.
-- **الموظف (staff)**: يشوف كل الطلبات، ويغير حالتها.
-- **المدير (admin)**: كل حاجة. بيعدل بيانات الطلب ويحذفه، وبيدير المستخدمين (يضيف موظفين، ويقفل حسابات).
+**Live:** <https://django-orders-bookings-api.vercel.app> · the home page shows the service
+description and the database status, `/api/` returns the same as JSON.
 
-## حالات الطلب
+## The problem it solves
 
-```
-في الانتظار (pending) -> مؤكد (confirmed) -> قيد التنفيذ (in_progress) -> مكتمل (completed)
-        |                      |
-        v                      v
-     ملغي (cancelled)      ملغي (cancelled)
-```
+A shop that takes orders or bookings has three things to get right, and small systems often get
+them wrong: who is allowed to change an order, which state an order may move to next, and whether
+the customer was told. This API makes all three explicit instead of leaving them to the caller:
 
-أي انتقال غير ده بيترفض.
+- a customer only sees and cancels their own orders, and only while the order is still pending;
+- a status change is checked against a transition table inside a database transaction, so an
+  order cannot jump from pending to completed or move backwards;
+- every create and every status change writes a notification, sent through a queue after the
+  transaction commits.
 
-## الإشعارات
+## Features
 
-- كل ما الطلب يتعمل أو تتغير حالته، بيتبعت إشعار في الخلفية عن طريق طابور (Celery).
-- الإشعار بيتسجل في قاعدة البيانات، والعميل يشوفه في `/api/notifications/`.
-- لو العميل عنده إيميل، بيتبعت له كمان.
-
-## حد عدد الطلبات
-
-- كل مستخدم ليه حد لعدد الطلبات في الدقيقة (الافتراضي 60 في الدقيقة).
-- الحد بيتحدد من المتغير `PER_USER_RATE_LIMIT` في ملف `.env`.
-- لو تجاوز الحد، الرد بيكون `429` ومعاه `Retry-After`.
-
-## تشغيل المشروع بـ Docker (الطريقة المنصوحة)
-
-1. انسخ ملف الإعدادات:
-   ```
-   cp .env.example .env
-   ```
-   وغيّر `SECRET_KEY` لقيمة طويلة وعشوائية.
-2. شغّل الخدمات:
-   ```
-   docker compose up --build
-   ```
-   ده بيشغل PostgreSQL وRedis والـ API على `http://localhost:8000` وعامل Celery.
-3. اعمل مدير (أول مرة بس):
-   ```
-   docker compose exec web python manage.py createsuperuser
-   ```
-   أي سوبر يوزر بيتسجل تلقائياً كمدير.
-
-## تشغيل محلي من غير Docker
-
-1. عمل بيئة Python وتثبيت المكتبات:
-   ```
-   python -m venv .venv
-   source .venv/bin/activate
-   pip install -r requirements.txt
-   ```
-2. لو مش هتستخدم PostgreSQL، سيب `DATABASE_URL` فاضي وهيستخدم SQLite تلقائياً.
-3. نفّذ الترحيلات وشغّل السيرفر:
-   ```
-   python manage.py migrate
-   python manage.py runserver
-   ```
-4. لو عايز الإشعارات تتنفذ في الخلفية، لازم Redis شغال و Celery worker:
-   ```
-   celery -A config worker -l info
-   ```
-   وفي الاختبارات مش محتاج Redis ولا worker، لأن المهام بتتنفذ فوراً.
-
-## تشغيل الاختبارات
-
-```
-pytest
-```
-
-الاختبارات بتغطي: التسجيل والدخول والتوكن، الصلاحيات لكل دور، انتقالات الحالة، الإشعارات، وحد عدد الطلبات.
-
-## قائمة الـ Endpoints
-
-كل الطلبات المحمية لازم تبعت الهيدر: `Authorization: Bearer <access token>`
-
-### الحسابات
-
-| الطريقة | المسار | مين يقدر | الوصف |
-| --- | --- | --- | --- |
-| POST | `/api/auth/register/` | الكل | تسجيل عميل جديد |
-| POST | `/api/auth/login/` | الكل | تسجيل الدخول وإرجاع توكنات |
-| POST | `/api/auth/refresh/` | الكل | تجديد توكن الدخول |
-| GET | `/api/auth/me/` | المسجل | بيانات المستخدم الحالي |
-| GET | `/api/users/` | المدير | قائمة المستخدمين |
-| POST | `/api/users/` | المدير | إضافة مستخدم بدور معين |
-| GET | `/api/users/{id}/` | المدير | تفاصيل مستخدم |
-| PATCH | `/api/users/{id}/` | المدير | تعديل الدور أو قفل الحساب (`is_active`) |
-
-### الطلبات
-
-| الطريقة | المسار | مين يقدر | الوصف |
-| --- | --- | --- | --- |
-| GET | `/api/orders/` | الكل حسب الدور | العميل يشوف طلباته، الموظف والمدير يشوفوا الكل. فلتر: `?status=pending` |
-| POST | `/api/orders/` | المسجل | إنشاء طلب (بيبدأ "في الانتظار") |
-| GET | `/api/orders/{id}/` | حسب الدور | تفاصيل طلب |
-| PATCH | `/api/orders/{id}/` | المدير | تعديل العنوان أو الملاحظات أو ميعاد الحجز |
-| DELETE | `/api/orders/{id}/` | المدير | حذف طلب |
-| POST | `/api/orders/{id}/status/` | حسب الدور | تغيير الحالة. الجسم: `{"status": "confirmed"}` |
-
-### الإشعارات
-
-| الطريقة | المسار | مين يقدر | الوصف |
-| --- | --- | --- | --- |
-| GET | `/api/notifications/` | المسجل | إشعاراتي |
-| GET | `/api/notifications/{id}/` | المسجل | تفاصيل إشعار |
-| POST | `/api/notifications/{id}/read/` | المسجل | تعليم الإشعار إنه اتقرأ |
-
-## ملاحظات
-
-- التسجيل العام بيعمل عملاء بس. الدور بيتحدد من المدير.
-- الصفحات بتتقسم 20 عنصر في الصفحة (`?page=2`).
-- الاختبارات اتكتبت عشان تشتغل على SQLite محلياً. اختبر على PostgreSQL من خلال Docker قبل النشر.
-
-## النسخة المستضافة
-
-الـ API شغال على: https://django-orders-bookings-api.vercel.app
-
-قاعدة البيانات PostgreSQL مستضافة، والترحيلات متطبقة عليها. في النسخة المستضافة مفيش Redis ولا Celery worker، فالإشعارات بتتنفذ في نفس الطلب (`CELERY_TASK_ALWAYS_EAGER`) وبتتسجل في قاعدة البيانات زي ما هي.
-
-الصفحة الرئيسية `/` بتعرض وصف الخدمة وحالة قاعدة البيانات، و`/api/` بترجع نفس الوصف في JSON.
-
-حسابات البداية (كلها بنفس كلمة السر `Start12345!`، وغيّرها قبل الاستخدام الحقيقي):
-
-| المستخدم | الدور |
+| Area | What it does |
 | --- | --- |
-| `client` | عميل |
-| `staff` | موظف |
-| `admin` | مدير |
+| Auth | JWT access and refresh tokens (access 15 minutes, refresh 7 days); public registration creates customers only |
+| Roles | customer, staff, admin, enforced per endpoint and per object |
+| Status flow | `pending -> confirmed -> in_progress -> completed`, with cancellation from `pending` or `confirmed`. Any other transition is rejected with 400 |
+| Notifications | Stored in the database for the customer to read, and emailed when the customer has an address. Queued through Celery after commit, run inline when no broker is configured |
+| Rate limit | Per-user limit from `PER_USER_RATE_LIMIT` (default `60/min`); over the limit answers 429 with `Retry-After` |
+| Pagination | 20 items per page, `?page=2` |
+| Admin | Django admin for the models, and an API for managing users and roles |
+| Tests | 51 tests: auth and tokens, per-role permissions, status transitions, notifications, throttling |
 
-تسجيل الدخول: `POST /api/auth/login/` بالجسم `{"username": "client", "password": "Start12345!"}`، وبعدها ابعت `Authorization: Bearer <access>`.
+## Stack
 
-## English summary
+Django 5.2 · Django REST Framework · djangorestframework-simplejwt · Celery + Redis · PostgreSQL
+(`dj-database-url`, SQLite when `DATABASE_URL` is empty) · Docker Compose · WhiteNoise · Gunicorn ·
+pytest + pytest-django. The hosted demo runs on Vercel with a hosted PostgreSQL.
 
-A REST API for orders and bookings built with Django and Django REST Framework. Customers register, create orders and see only their own; staff see every order and move it through the status flow; admins also edit and delete orders and manage users and roles. Order status follows a fixed flow (pending → confirmed → in progress → completed, with cancellation from pending or confirmed) and any other transition is rejected. Every change writes a notification, sent through a Celery queue when a broker is configured and inline otherwise, and stored for the customer to read. Each user has a request rate limit that answers 429 with `Retry-After`. PostgreSQL through `DATABASE_URL` (SQLite locally), Docker Compose for Postgres + Redis + the API + a worker, JWT authentication, and 51 tests covering auth, permissions, status transitions, notifications and throttling.
-
-Run it:
+## Architecture
 
 ```
+ client (curl / SPA)
+        |  Authorization: Bearer <access token>
+        v
+ +--------------------------- Django REST Framework ---------------------------+
+ |  accounts        register . login . refresh . me . users (admin only)       |
+ |  orders          list/create/detail . PATCH/DELETE (admin) . POST /status/  |
+ |  notifications   my notifications . mark as read                            |
+ |                                                                             |
+ |  permissions: role + object ownership    throttle: PerUserRateThrottle      |
+ |  orders/services.py: ALLOWED_TRANSITIONS checked inside transaction.atomic  |
+ +---------------+---------------------------------------+---------------------+
+                 | ORM                                   | transaction.on_commit
+                 v                                       v
+        PostgreSQL / SQLite                     Celery task (Redis broker)
+        accounts, orders, notifications          writes Notification row, sends email
+```
+
+`orders/services.py` holds the transition table and the actor rules. The views only call it, so the
+same rules apply from any entry point, including the Django admin.
+
+## Run it
+
+### Docker (recommended)
+
+```bash
+cp .env.example .env      # then set SECRET_KEY to a long random value
 docker compose up --build
-docker compose exec web python manage.py createsuperuser
 ```
 
-Live instance: https://django-orders-bookings-api.vercel.app (the home page describes the service and shows the database status; `/api/` returns the same as JSON). Starter accounts are `client`, `staff` and `admin` with password `Start12345!` - change them before real use.
+That starts PostgreSQL, Redis, the API on <http://localhost:8000> and a Celery worker.
+
+```bash
+docker compose exec web python manage.py createsuperuser   # a superuser becomes an admin
+```
+
+### Locally, without Docker
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py runserver
+```
+
+With no `DATABASE_URL` the API uses SQLite. Without Redis, Celery runs tasks inline, which is what
+happens in the tests and on the hosted demo.
+
+### Tests
+
+```bash
+pytest        # 51 passed
+```
+
+The tests use SQLite and run the queue inline, so no Redis or worker is needed.
+
+## Try the hosted demo
+
+```bash
+BASE=https://django-orders-bookings-api.vercel.app
+
+# register a customer and keep the tokens
+curl -s -X POST $BASE/api/auth/register/ -H 'Content-Type: application/json' \
+  -d '{"username":"demo1","password":"a-long-password","email":"demo1@example.com"}'
+
+# log in (returns access and refresh)
+curl -s -X POST $BASE/api/auth/login/ -H 'Content-Type: application/json' \
+  -d '{"username":"demo1","password":"a-long-password"}'
+
+# create an order
+curl -s -X POST $BASE/api/orders/ -H "Authorization: Bearer $ACCESS" \
+  -H 'Content-Type: application/json' -d '{"title":"Book a table","scheduled_at":"2026-12-10T19:00:00Z"}'
+
+# a customer may cancel their own pending order
+curl -s -X POST $BASE/api/orders/1/status/ -H "Authorization: Bearer $ACCESS" \
+  -H 'Content-Type: application/json' -d '{"status":"cancelled"}'
+
+# any other transition is rejected with 400
+curl -s -X POST $BASE/api/orders/2/status/ -H "Authorization: Bearer $ACCESS" \
+  -H 'Content-Type: application/json' -d '{"status":"completed"}'
+```
+
+## API reference
+
+Every protected endpoint needs `Authorization: Bearer <access token>`.
+
+### Accounts
+
+| Method | Path | Who | What |
+| --- | --- | --- | --- |
+| POST | `/api/auth/register/` | anyone | Register a customer |
+| POST | `/api/auth/login/` | anyone | Log in, returns access and refresh tokens |
+| POST | `/api/auth/refresh/` | anyone | Exchange a refresh token for a new access token |
+| GET | `/api/auth/me/` | authenticated | The current user |
+| GET | `/api/users/` | admin | List users |
+| POST | `/api/users/` | admin | Create a user with a role |
+| GET | `/api/users/{id}/` | admin | User detail |
+| PATCH | `/api/users/{id}/` | admin | Change a role or deactivate an account (`is_active`) |
+
+### Orders
+
+| Method | Path | Who | What |
+| --- | --- | --- | --- |
+| GET | `/api/orders/` | any role | A customer sees their own orders, staff and admin see all. Filter with `?status=pending` |
+| POST | `/api/orders/` | authenticated | Create an order, starts as `pending` |
+| GET | `/api/orders/{id}/` | per role | Order detail |
+| PATCH | `/api/orders/{id}/` | admin | Edit the title, notes or the booking time |
+| DELETE | `/api/orders/{id}/` | admin | Delete an order |
+| POST | `/api/orders/{id}/status/` | per role | Move the order: `{"status": "confirmed"}` |
+
+### Notifications
+
+| Method | Path | Who | What |
+| --- | --- | --- | --- |
+| GET | `/api/notifications/` | authenticated | My notifications |
+| GET | `/api/notifications/{id}/` | authenticated | Notification detail |
+| POST | `/api/notifications/{id}/read/` | authenticated | Mark as read |
+
+### Status flow
+
+```
+pending --> confirmed --> in_progress --> completed
+   |            |
+   +------------+------> cancelled
+```
+
+A customer may only make the `pending -> cancelled` move on their own order. Staff and admin make
+the rest. Anything not drawn above answers 400 with the reason.
+
+## Design notes
+
+- **One transition table, one place.** `ALLOWED_TRANSITIONS` in `orders/services.py` is the only
+  source of truth. The row is locked with `select_for_update` and the change happens in a single
+  transaction, so two staff members cannot move the same order into conflicting states.
+- **Notifications after commit.** The Celery task is queued with `transaction.on_commit`, so a
+  rolled-back order never produces a notification. The notification row is written first and the
+  email is best effort: a failed email is logged and the in-app notification stays.
+- **Throttling per user, not per view.** `PerUserRateThrottle` reads its rate from settings, so the
+  limit changes with an environment variable and no code change.
+- **Runs without infrastructure.** An empty `DATABASE_URL` means SQLite, an empty broker means
+  Celery eager mode. That keeps the project runnable with two commands and the test suite fast.
+- **Arabic user-facing text.** The product's users are Arabic-speaking, so status labels, API error
+  messages and the notification text are in Arabic. Code identifiers, endpoints and this README are
+  in English.
+
+## Project layout
+
+```
+config/        settings, urls, celery app, the service page at /
+accounts/      user model with roles, permissions, throttling, auth endpoints
+orders/        order model, serializers, views, services.py (status flow)
+notifications/ notification model, Celery task, endpoints
+tests/         pytest suite (auth, permissions, transitions, notifications, throttling)
+api/index.py   entry point for the Vercel deployment
+```
+
+## Roadmap
+
+Ideas already planned for this codebase:
+
+- payments against an order, with a paid amount and a balance on the order
+- attachments on an order (a photo or a document), with size and type limits
+- a full audit log of who changed what and when
+- search, ordering and date range filters on the orders list
+- an OpenAPI schema with a browsable `/docs/` page
+- signed webhooks so another system can react to a status change
+
+## Notes
+
+- The hosted demo uses hosted PostgreSQL with no Redis, so notifications run inline there
+  (`CELERY_TASK_ALWAYS_EAGER`). Docker Compose runs them through the real queue.
+- `SECRET_KEY` falls back to a development value when the environment does not set one, so a
+  deployment must always set it.
+- Arabic version of this file: [README.ar.md](README.ar.md)
