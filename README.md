@@ -39,7 +39,7 @@ the customer was told. This API makes all three explicit instead of leaving them
 
 Django 5.2 · Django REST Framework · djangorestframework-simplejwt · Celery + Redis · PostgreSQL
 (`dj-database-url`, SQLite when `DATABASE_URL` is empty) · Docker Compose · WhiteNoise · Gunicorn ·
-pytest + pytest-django. The hosted demo runs on Vercel with a hosted PostgreSQL.
+pytest + pytest-django. The hosted app runs on Vercel with a hosted PostgreSQL.
 
 ## Architecture
 
@@ -89,7 +89,7 @@ python manage.py runserver
 ```
 
 With no `DATABASE_URL` the API uses SQLite. Without Redis, Celery runs tasks inline, which is what
-happens in the tests and on the hosted demo.
+happens in the tests and on the hosted app.
 
 ### Tests
 
@@ -99,7 +99,7 @@ pytest        # 51 passed
 
 The tests use SQLite and run the queue inline, so no Redis or worker is needed.
 
-## Try the hosted demo
+## Try the hosted app
 
 ```bash
 BASE=https://django-orders-bookings-api.vercel.app
@@ -212,7 +212,7 @@ Ideas already planned for this codebase:
 
 ## Notes
 
-- The hosted demo uses hosted PostgreSQL with no Redis, so notifications run inline there
+- The hosted app uses hosted PostgreSQL with no Redis, so notifications run inline there
   (`CELERY_TASK_ALWAYS_EAGER`). Docker Compose runs them through the real queue.
 - `SECRET_KEY` falls back to a development value when the environment does not set one, so a
   deployment must always set it.
