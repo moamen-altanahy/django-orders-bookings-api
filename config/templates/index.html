@@ -98,7 +98,7 @@ fetch("/api/health/").then(function(r){return r.json();}).then(function(j){
   el.textContent="Service unreachable";el.className="status down";
 });
 </script>
-<script id="upgrade-badge">(function(){
+<style id="upgrade-badge-pad">body{padding-bottom:56px}</style><script id="upgrade-badge">(function(){
 if (window.__upgradeBadgeLoaded) return; window.__upgradeBadgeLoaded = true;
 var CFG = {"title": "What changed in this API", "sub": "Upgraded on four axes. Everything below is running in the service you are looking at.", "tests": "51 → 65", "axes": [{"title": "Error handling", "points": ["Every response carries X-Request-ID and a 500 repeats it in the body.", "An unhandled exception returns a fixed JSON body instead of leaking internals.", "List filters are validated: a wrong status is a 400, not an empty list that reads as no orders."]}, {"title": "Permissions and security", "points": ["Login, register and refresh are limited to 10 a minute per address, on top of 60 a minute per user.", "JSON only (415 otherwise) with a 1 MB cap.", "nosniff, frame-deny, referrer-policy and HSTS on every response."]}, {"title": "Performance with larger data", "points": ["Page size is capped at 100.", "Composite indexes on customer + created_at and status + created_at."]}, {"title": "Reliable tests", "points": ["14 new tests: filter validation, the login throttle (429 on the 11th attempt), the page cap, the 415, the headers and the error envelope."]}], "meta": "Checked on the live URL after the deploy."};
 var host = document.createElement('div');
