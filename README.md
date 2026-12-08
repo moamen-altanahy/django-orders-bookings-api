@@ -217,3 +217,24 @@ Ideas already planned for this codebase:
 - `SECRET_KEY` falls back to a development value when the environment does not set one, so a
   deployment must always set it.
 - Arabic version of this file: [README.ar.md](README.ar.md)
+
+## Reliability, security and scale
+
+The API is built to fail in a way the caller can act on, and to stay quick when the tables grow.
+
+- **Errors.** Every response carries an `X-Request-ID`. Validation problems come back as `400`
+  with the field that caused them; an unhandled exception is logged with that id and returns a
+  fixed `500` body (`{"error": {"code": "server_error", "request_id": ...}}`) that leaks no
+  internals. List filters are validated, so a typo in `status` is a `400` instead of an empty list
+  that looks like "no orders".
+- **Limits.** Bodies are JSON only (`415` otherwise), capped at 1 MB. Login, register and refresh
+  are rate limited per IP (10/min by default, `AUTH_RATE_LIMIT`), on top of the 60/min per-user
+  limit, so password guessing is throttled before it reaches the database.
+- **Headers.** `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`,
+  `Referrer-Policy: same-origin` and HSTS on HTTPS.
+- **Scale.** Page size is capped at 100 (`?page_size=`), and the order and notification tables
+  carry composite indexes on the columns the lists actually filter and sort by
+  (`customer + created_at`, `status + created_at`, `recipient + created_at`), so list queries stay
+  on the index as rows grow.
+- **Tests.** 65 tests (`pytest -q`) cover the permission matrix, the status flow, throttling, the
+  new input validation, pagination limits, the security headers and the error envelope.

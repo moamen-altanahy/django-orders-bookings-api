@@ -1,6 +1,8 @@
 from django.db import transaction
+from django.utils.dateparse import parse_date
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
@@ -34,9 +36,51 @@ class OrderViewSet(
         queryset = Order.objects.select_related("customer")
         if user.role == Role.CUSTOMER:
             queryset = queryset.filter(customer=user)
-        status_filter = self.request.query_params.get("status")
+        return self.apply_filters(queryset)
+
+    def apply_filters(self, queryset):
+        """فلاتر القائمة، وكل فلتر غلط بيرجع 400 برسالة واضحة بدل نتيجة فاضية.
+
+        من غير التحقق ده، status=typo كان بيرجع 200 بقائمة فاضية، والعميل يفتكر
+        إن مفيش طلبات. الفلاتر بقت مفهرسة في الداتابيز عشان تشتغل مع بيانات كبيرة.
+        """
+        params = self.request.query_params
+
+        status_filter = params.get("status")
         if status_filter:
+            if status_filter not in OrderStatus.values:
+                raise ValidationError(
+                    {"status": f"Unknown status. Allowed: {', '.join(OrderStatus.values)}."}
+                )
             queryset = queryset.filter(status=status_filter)
+
+        search = (params.get("search") or "").strip()
+        if search:
+            if len(search) > 100:
+                raise ValidationError({"search": "Search text must be 100 characters or fewer."})
+            queryset = queryset.filter(title__icontains=search)
+
+        date_filters = (
+            ("created_after", "created_at__date__gte"),
+            ("created_before", "created_at__date__lte"),
+        )
+        for param, lookup in date_filters:
+            raw = params.get(param)
+            if not raw:
+                continue
+            parsed = parse_date(raw)
+            if parsed is None:
+                raise ValidationError({param: "Use YYYY-MM-DD."})
+            queryset = queryset.filter(**{lookup: parsed})
+
+        customer_id = params.get("customer_id")
+        if customer_id:
+            if self.request.user.role == Role.CUSTOMER:
+                raise ValidationError({"customer_id": "Only staff and admins can filter by customer."})
+            if not customer_id.isdigit():
+                raise ValidationError({"customer_id": "Use a numeric user id."})
+            queryset = queryset.filter(customer_id=int(customer_id))
+
         return queryset
 
     def get_permissions(self):

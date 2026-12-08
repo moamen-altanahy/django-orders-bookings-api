@@ -6,6 +6,7 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from .permissions import IsAdminRole
+from .throttling import AuthRateThrottle
 from .models import User
 from .serializers import (
     AdminUserSerializer,
@@ -18,6 +19,7 @@ from .serializers import (
 class RegisterView(CreateAPIView):
     serializer_class = RegisterSerializer
     permission_classes = [AllowAny]
+    throttle_classes = [AuthRateThrottle]
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
@@ -37,10 +39,12 @@ class RegisterView(CreateAPIView):
 class LoginView(TokenObtainPairView):
     serializer_class = RoleTokenObtainPairSerializer
     permission_classes = [AllowAny]
+    throttle_classes = [AuthRateThrottle]
 
 
 class RefreshView(TokenRefreshView):
     permission_classes = [AllowAny]
+    throttle_classes = [AuthRateThrottle]
 
 
 class MeView(APIView):

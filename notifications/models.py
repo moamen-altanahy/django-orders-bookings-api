@@ -22,6 +22,10 @@ class Notification(models.Model):
 
     class Meta:
         ordering = ["-created_at", "-id"]
+        indexes = [
+            models.Index(fields=["recipient", "-created_at"], name="notif_recipient_recent_idx"),
+            models.Index(fields=["recipient", "is_read"], name="notif_recipient_unread_idx"),
+        ]
 
     def __str__(self):
         return f"Notification #{self.pk} to {self.recipient_id}: {self.event}"

@@ -30,6 +30,12 @@ class Order(models.Model):
 
     class Meta:
         ordering = ["-created_at", "-id"]
+        # القوائم بتتفلتر بالعميل والحالة وبتترتب بالتاريخ، فالفهارس دي بتغطي
+        # استعلامات القائمة من غير ما الداتابيز تقرا الجدول كله مع بيانات أكبر
+        indexes = [
+            models.Index(fields=["customer", "-created_at"], name="order_customer_recent_idx"),
+            models.Index(fields=["status", "-created_at"], name="order_status_recent_idx"),
+        ]
 
     def __str__(self):
         return f"Order #{self.pk} ({self.status})"
