@@ -33,7 +33,7 @@ the customer was told. This API makes all three explicit instead of leaving them
 | Rate limit | Per-user limit from `PER_USER_RATE_LIMIT` (default `60/min`); over the limit answers 429 with `Retry-After` |
 | Pagination | 20 items per page, `?page=2` |
 | Admin | Django admin for the models, and an API for managing users and roles |
-| Tests | 51 tests: auth and tokens, per-role permissions, status transitions, notifications, throttling |
+| Tests | 65 tests: auth and tokens, per-role permissions, status transitions, notifications, throttling |
 
 ## Stack
 
@@ -94,7 +94,7 @@ happens in the tests and on the hosted app.
 ### Tests
 
 ```bash
-pytest        # 51 passed
+pytest        # 65 passed
 ```
 
 The tests use SQLite and run the queue inline, so no Redis or worker is needed.
