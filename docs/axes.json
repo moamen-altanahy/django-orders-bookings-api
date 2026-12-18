@@ -1,8 +1,8 @@
 {
   "security": {
-    "status": "pending",
-    "reason": "JWT roles, a per-user rate limit with Retry-After and security headers are live; there is no audit-log table yet",
-    "value": "JWT roles, per-user rate limit, security headers"
+    "status": "verified",
+    "value": "a customer sees only their own orders (a test reads another customer's order and expects a refusal), every create, update, status change and delete writes an audit row with actor, record, request id and IP, the log is readable by an admin only, and login and register are throttled per IP",
+    "evidence": "https://github.com/moamen-altanahy/django-orders-bookings-api/blob/main/tests/test_audit.py"
   },
   "monitoring": {
     "status": "verified",

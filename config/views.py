@@ -5,6 +5,10 @@ from pathlib import Path
 
 from django.db import connection
 from django.shortcuts import render
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.views import APIView
+
+from accounts.permissions import IsAdminRole
 from django.http import JsonResponse
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -92,3 +96,17 @@ def status_data(request):
 def status_page(request):
     """Public page: no login, no API key, every number read from status.json and a live db check."""
     return render(request, "status.html")
+
+
+class AuditListView(APIView):
+    """The audit log, for an admin only. There is no route that edits or deletes a row."""
+
+    permission_classes = [IsAuthenticated, IsAdminRole]
+
+    def get(self, request):
+        from config.audit import recent_rows
+
+        raw = request.query_params.get("limit", "50")
+        rows = recent_rows(int(raw) if str(raw).isdigit() else 50)
+        return JsonResponse({"count": len(rows), "rows": rows},
+                            json_dumps_params={"ensure_ascii": False, "default": str})

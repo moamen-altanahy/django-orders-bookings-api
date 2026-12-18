@@ -6,6 +6,8 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from config.audit import record_from_request
+
 from accounts.models import Role
 from accounts.permissions import IsAdminRole
 from notifications.tasks import send_order_notification
@@ -92,9 +94,20 @@ class OrderViewSet(
         with transaction.atomic():
             order = serializer.save(customer=self.request.user, status=OrderStatus.PENDING)
             order_pk = order.pk
+            record_from_request(self.request, "create", "order", order_pk,
+                                {"title": order.title, "status": order.status})
             transaction.on_commit(
                 lambda: send_order_notification.delay(order_pk, "created")
             )
+
+    def perform_update(self, serializer):
+        order = serializer.save()
+        record_from_request(self.request, "update", "order", order.pk, {"status": order.status})
+
+    def perform_destroy(self, instance):
+        pk = instance.pk
+        instance.delete()
+        record_from_request(self.request, "delete", "order", pk)
 
     @action(detail=True, methods=["post"], url_path="status")
     def change_status(self, request, pk=None):
@@ -102,4 +115,5 @@ class OrderViewSet(
         payload = StatusChangeSerializer(data=request.data)
         payload.is_valid(raise_exception=True)
         order = services.change_status(order.pk, payload.validated_data["status"], request.user)
+        record_from_request(request, "status_change", "order", order.pk, {"status": order.status})
         return Response(OrderSerializer(order).data)
