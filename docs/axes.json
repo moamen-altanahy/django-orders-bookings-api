@@ -6,8 +6,8 @@
   },
   "monitoring": {
     "status": "verified",
-    "value": "health with a database check, JSON logs, restore drill in CI",
-    "evidence": "https://github.com/moamen-altanahy/django-orders-bookings-api/actions"
+    "value": "health with a database check, JSON logs, and a restore drill that dumps, restores and compares row counts table by table",
+    "evidence": "https://github.com/moamen-altanahy/django-orders-bookings-api/actions/runs/50299401533"
   },
   "docs": {
     "status": "verified",
