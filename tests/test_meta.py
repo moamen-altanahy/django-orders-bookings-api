@@ -24,4 +24,8 @@ def test_api_root_lists_endpoints(client):
 def test_health_checks_database(client):
     r = client.get("/api/health/")
     assert r.status_code == 200
-    assert r.json() == {"status": "ok", "database": True}
+    body = r.json()
+    assert body["status"] == "ok" and body["database"] is True
+    # the health route also says which database it is on, so a staging deployment that silently
+    # fell back to SQLite cannot pass as healthy
+    assert "database_url_set" in body and "database_host" in body
