@@ -140,10 +140,14 @@ def test_unhandled_error_gets_a_json_envelope():
 def test_indexes_exist_on_orders_table():
     from django.db import connection
 
+    # the query has to work on whichever database this suite runs against: SQLite locally, PostgreSQL in CI
     with connection.cursor() as cur:
-        cur.execute(
-            "SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='orders_order'"
-        )
+        if connection.vendor == "postgresql":
+            cur.execute("SELECT indexname FROM pg_indexes WHERE tablename = 'orders_order'")
+        else:
+            cur.execute(
+                "SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='orders_order'"
+            )
         names = {row[0] for row in cur.fetchall()}
     assert "order_customer_recent_idx" in names
     assert "order_status_recent_idx" in names
