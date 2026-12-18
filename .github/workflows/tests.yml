@@ -48,7 +48,24 @@ jobs:
               Order.objects.get_or_create(customer=u, title=f'drill order {i}')
           print('orders in the database:', Order.objects.count())
           PY
+      - name: Start the app for the load test
+        run: |
+          python manage.py runserver 127.0.0.1:8000 --noreload > /tmp/app.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:8000/api/health/ > /dev/null; then echo "app is up"; exit 0; fi
+            sleep 1
+          done
+          echo "the app did not answer"; tail -30 /tmp/app.log; exit 1
+      - name: Load test (p95 budget 2000 ms)
+        env:
+          LOAD_URL: http://127.0.0.1:8000/api/health/
+          LOAD_REQUESTS: "300"
+          LOAD_CONCURRENCY: "15"
+          LOAD_OUT: load-results.json
+        run: node scripts/load-test.mjs
       - name: Backup and restore drill
+        env:
+          DRILL_OUT: drill.json
         run: |
           set -o pipefail
           node scripts/backup-restore-drill.mjs | tee drill.log
