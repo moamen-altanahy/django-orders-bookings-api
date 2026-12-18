@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guided demo · ERP</title>
+<style>
+:root{--ink:#1f2a30;--muted:#52636d;--line:#dbe3e6;--ok:#0f766e;--bg:#f6f9f9}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,'Segoe UI',Arial,sans-serif;line-height:1.5}
+main{max-width:880px;margin:0 auto;padding:26px 18px 60px}
+a{color:var(--ok)}
+h1{font-size:1.4rem;margin:0 0 2px}
+h1 span{display:block;font-size:1rem;color:var(--muted);font-weight:600}
+.lead{background:#fff8e8;border:1px solid #f0dfc2;border-radius:12px;padding:12px 14px;font-size:.9rem;margin:14px 0 18px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:0 0 12px}
+.card h2{font-size:.98rem;margin:0 0 4px}
+.card p{color:var(--muted);font-size:.86rem;margin:0 0 10px}
+button{background:#0f766e;color:#fff;border:0;border-radius:9px;padding:8px 13px;font:600 13px system-ui;cursor:pointer}
+button:hover{opacity:.92}
+pre{background:#0f1c22;color:#d9e6ea;border-radius:10px;padding:12px;font-size:12.5px;overflow:auto;max-height:320px;margin:10px 0 0;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<main>
+  <h1>Guided demo <span dir="rtl" lang="ar">عرض موجّه</span></h1>
+  <p class="lead"><b>This is a guided demo of the production behaviours in this deployment, not a separate toy app.</b> Each button calls the real API of this deployment and shows you the raw answer. It creates no order, no booking and no notification: the only row it writes is an audit row tagged demo, so nothing a visitor does here can touch a real record.</p>
+
+  <div class="card"><h2>1. A refusal for an action your role does not allow</h2>
+    <p>Calls the user-management route with no session. The server refuses, and the refusal carries the request id that ties it to the log.</p>
+    <button onclick="go('refuse')">Try a forbidden action</button><pre id="refuse">—</pre></div>
+
+  <div class="card"><h2>2. A validation error</h2>
+    <p>Posts a login with a missing password. The server rejects it and names the field.</p>
+    <button onclick="go('invalid')">Submit invalid data</button><pre id="invalid">—</pre></div>
+
+  <div class="card"><h2>3. The rate limiter answering</h2>
+    <p>Calls the login route until its own limit answers 429 with Retry-After. That is the tighter limit the login route keeps for itself.</p>
+    <button onclick="go('limit')">Exceed the login limit</button><pre id="limit">—</pre></div>
+
+  <div class="card"><h2>4. The audit trail</h2>
+    <p>The service writes an audit row for each write. This demo writes one row tagged demo and reads it straight back, so you see the row the action created without any business record being touched.</p>
+    <button onclick="go('audit')">Read the activity log</button><pre id="audit">—</pre></div>
+
+  <div class="card"><h2>5. Backup, restore and documentation evidence</h2>
+    <p>The restore drill and the documents live in the repository; the status page links them with the numbers they produced.</p>
+    <p><a href="/status">Open the status page</a> · <a href="/docs">API reference</a></p></div>
+</main>
+<script>
+async function call(method, url, body){
+  const t0 = performance.now();
+  const res = await fetch(url, {method, headers:{'content-type':'application/json'}, body: body? JSON.stringify(body): undefined});
+  const text = await res.text();
+  return {status: res.status, ms: Math.round(performance.now()-t0), retryAfter: res.headers.get('retry-after'), body: text.slice(0, 1200)};
+}
+function show(id, data){ document.getElementById(id).textContent = JSON.stringify(data, null, 2); }
+async function go(kind){
+  if(kind==='refuse') return show('refuse', await call('GET','/api/users/'));
+  if(kind==='invalid') return show('invalid', await call('POST','/api/auth/login/', {email:'demo@example.com'}));
+  if(kind==='limit'){
+    const out=[]; for(let i=1;i<=8;i++){ out.push(await call('POST','/api/auth/login/', {email:'demo@example.com', password:'wrong-on-purpose'})); }
+    return show('limit', out);
+  }
+  if(kind==='audit') return show('audit', await call('GET','/api/demo/audit/?limit=5'));
+}
+</script>
+</body>
+</html>

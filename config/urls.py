@@ -1,6 +1,7 @@
 from django.contrib import admin
 from django.urls import include, path
 
+from . import demo
 from .views import api_root, health, index, status_data, status_page
 
 urlpatterns = [
@@ -10,6 +11,11 @@ urlpatterns = [
     path("api/status/", status_data),
     path("status", status_page),
     path("status/", status_page),
+    path("demo", demo.page),
+    path("api/demo/refuse/", demo.refuse),
+    path("api/demo/write/", demo.write),
+    path("api/demo/audit/", demo.audit),
+    path("api/demo/limited/", demo.limited),
     path("admin/", admin.site.urls),
     path("api/", include("accounts.urls")),
     path("api/", include("orders.urls")),
