@@ -37,14 +37,14 @@ jobs:
       - name: Migrate and put real rows in the database
         run: |
           python manage.py migrate --noinput
-          python manage.py shell -c "
-from django.contrib.auth import get_user_model
-from orders.models import Order
-u, _ = get_user_model().objects.get_or_create(username='drill-user')
-for i in range(3):
-    Order.objects.get_or_create(customer=u, title=f'drill order {i}')
-print('orders in the database:', Order.objects.count())
-"
+          python manage.py shell <<'PY'
+          from django.contrib.auth import get_user_model
+          from orders.models import Order
+          u, _ = get_user_model().objects.get_or_create(username='drill-user')
+          for i in range(3):
+              Order.objects.get_or_create(customer=u, title=f'drill order {i}')
+          print('orders in the database:', Order.objects.count())
+          PY
       - name: Backup and restore drill
         run: |
           set -o pipefail
