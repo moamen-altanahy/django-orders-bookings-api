@@ -1,6 +1,13 @@
+import json
+import os
+import time
+from pathlib import Path
+
 from django.db import connection
 from django.shortcuts import render
 from django.http import JsonResponse
+
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def _db_ok():
@@ -48,3 +55,38 @@ def api_root(request):
 def health(request):
     ok = _db_ok()
     return JsonResponse({"status": "ok" if ok else "degraded", "database": ok}, status=200 if ok else 503)
+
+
+# ------------------------------------------------------------------ status page
+# The numbers come from status.json, which CI writes from the real test, coverage and load output.
+# Nothing here is typed by hand, and the page is part of the app so no catch-all can hide it.
+def _read_json(name, default):
+    try:
+        return json.loads((ROOT / name).read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001 - a missing file is normal before the first CI run
+        return default
+
+
+def status_data(request):
+    started = time.perf_counter()
+    ok = _db_ok()
+    db_ms = round((time.perf_counter() - started) * 1000, 1)
+    return JsonResponse(
+        {
+            "app": "django-orders-bookings-api",
+            "ci": _read_json("status.json", {"generated": False}),
+            "live": {
+                "checkedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                "status": "ok" if ok else "degraded",
+                "checks": {"db": {"ok": ok, "ms": db_ms}},
+                "commit": os.environ.get("VERCEL_GIT_COMMIT_SHA") or os.environ.get("GIT_COMMIT") or "dev",
+            },
+            "whatsNew": _read_json("docs/whats-new.json", {}).get("items", [])[:12],
+        },
+        json_dumps_params={"ensure_ascii": False},
+    )
+
+
+def status_page(request):
+    """Public page: no login, no API key, every number read from status.json and a live db check."""
+    return render(request, "status.html")

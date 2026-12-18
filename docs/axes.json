@@ -1,0 +1,22 @@
+{
+  "security": {
+    "status": "pending",
+    "reason": "JWT roles, a per-user rate limit with Retry-After and security headers are live; there is no audit-log table yet",
+    "value": "JWT roles, per-user rate limit, security headers"
+  },
+  "monitoring": {
+    "status": "verified",
+    "value": "health with a database check, JSON logs, restore drill in CI",
+    "evidence": "https://github.com/moamen-altanahy/django-orders-bookings-api/actions"
+  },
+  "docs": {
+    "status": "verified",
+    "value": "architecture, decisions, runbook, the standard",
+    "evidence": "https://github.com/moamen-altanahy/django-orders-bookings-api/tree/main/docs"
+  },
+  "seed_data": {
+    "status": "pending",
+    "reason": "the API has no seed script yet; the suite creates its own fixtures",
+    "value": "fixtures only"
+  }
+}
