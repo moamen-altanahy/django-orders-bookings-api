@@ -2,7 +2,7 @@
   "security": {
     "status": "verified",
     "value": "a customer sees only their own orders (a test reads another customer's order and expects a refusal), every create, update, status change and delete writes an audit row with actor, record, request id and IP, the log is readable by an admin only, and login and register are throttled per IP",
-    "evidence": "https://github.com/moamen-altanahy/django-orders-bookings-api/blob/main/tests/test_audit.py"
+    "evidence": "https://github.com/moamen-altanahy/django-orders-bookings-api/actions/runs/50333025492"
   },
   "monitoring": {
     "status": "verified",
