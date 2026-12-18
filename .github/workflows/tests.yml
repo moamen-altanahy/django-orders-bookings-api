@@ -5,6 +5,9 @@ on:
     branches: ["**"]
   pull_request:
 
+permissions:
+  contents: write
+
 jobs:
   pytest:
     runs-on: ubuntu-latest
@@ -50,4 +53,12 @@ jobs:
           set -o pipefail
           node scripts/backup-restore-drill.mjs | tee drill.log
       - name: Write the status numbers from this run
-        run: python scripts/status_report.py --coverage coverage.json --junit junit.xml --load load-results.json --out status.json
+        run: python scripts/status_report.py --coverage coverage.json --junit junit.xml --load load-results.json --drill drill.json --out status.json
+      - name: Commit the status file so the deployment shows this run
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: |
+          git config user.name "ci-status"
+          git config user.email "ci-status@users.noreply.github.com"
+          git add status.json
+          git diff --staged --quiet || git commit -m "chore(status): numbers from run ${{ github.run_id }} [skip ci]"
+          git push

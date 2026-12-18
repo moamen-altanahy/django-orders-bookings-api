@@ -28,6 +28,10 @@ def junit_counts(path: str | None) -> tuple[int, int]:
     if not path or not Path(path).exists():
         return 0, 0
     root = ElementTree.parse(path).getroot()
+    if root.tag == "testsuites" and root.get("tests") is not None:
+        tests = int(root.get("tests", 0))
+        failures = int(root.get("failures", 0)) + int(root.get("errors", 0))
+        return tests - failures, failures
     suites = [root] if root.tag == "testsuite" else list(root.iter("testsuite"))
     tests = sum(int(s.get("tests", 0)) for s in suites)
     failures = sum(int(s.get("failures", 0)) + int(s.get("errors", 0)) for s in suites)
@@ -40,6 +44,7 @@ def main() -> None:
     parser.add_argument("--junit", default="junit.xml")
     parser.add_argument("--load", default="load-results.json")
     parser.add_argument("--e2e", default="e2e.log")
+    parser.add_argument("--drill", default="drill.json")
     parser.add_argument("--whats-new", default="docs/whats-new.json")
     parser.add_argument("--out", default="status.json")
     args = parser.parse_args()
@@ -55,6 +60,7 @@ def main() -> None:
         if match:
             e2e_passed, e2e_failed = int(match.group(1)), int(match.group(2))
 
+    drill = read_json(args.drill)
     load = read_json(args.load)
     whats_new = read_json(args.whats_new).get("items", [])
 
@@ -79,11 +85,21 @@ def main() -> None:
             "passed": passed + e2e_passed,
             "failed": failed + e2e_failed,
         },
+        "drill": (
+            {
+                "ok": bool(drill.get("ok")),
+                "dumpBytes": int(drill.get("dumpBytes") or 0),
+                "tablesCompared": len(drill.get("tables") or {}),
+                "tablesMatched": sum(1 for t in (drill.get("tables") or {}).values() if t.get("match")),
+            }
+            if drill
+            else None
+        ),
         "coverage": {
-            "statements": coverage.get("percent_covered", 0),
-            "branches": coverage.get("percent_covered", 0),
-            "functions": coverage.get("percent_covered", 0),
-            "lines": coverage.get("percent_covered", 0),
+            "statements": round(float(coverage.get("percent_covered", 0)), 1),
+            "branches": round(float(coverage.get("percent_covered", 0)), 1),
+            "functions": round(float(coverage.get("percent_covered", 0)), 1),
+            "lines": round(float(coverage.get("percent_covered", 0)), 1),
         },
         "load": {"p95Ms": load.get("p95Ms"), "requests": load.get("requests", 0), "errors": load.get("errors", 0)},
         "whatsNew": whats_new,
