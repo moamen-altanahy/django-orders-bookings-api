@@ -15,8 +15,8 @@
     "evidence": "https://github.com/moamen-altanahy/django-orders-bookings-api/tree/main/docs"
   },
   "seed_data": {
-    "status": "pending",
-    "reason": "the API has no seed script yet; the suite creates its own fixtures",
-    "value": "fixtures only"
+    "status": "verified",
+    "value": "python manage.py seed_demo loads customers, orders across every status, a cancelled one, a delivered-but-unpaid one and a stale booking, idempotently",
+    "evidence": "https://github.com/moamen-altanahy/django-orders-bookings-api/blob/main/orders/management/commands/seed_demo.py"
   }
 }

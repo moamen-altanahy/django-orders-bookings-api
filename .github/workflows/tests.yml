@@ -37,17 +37,11 @@ jobs:
           coverage run -m pytest -q --junitxml=junit.xml
           coverage json -o coverage.json
           coverage report
-      - name: Migrate and put real rows in the database
+      - name: Migrate and seed the edge cases
         run: |
           python manage.py migrate --noinput
-          python manage.py shell <<'PY'
-          from django.contrib.auth import get_user_model
-          from orders.models import Order
-          u, _ = get_user_model().objects.get_or_create(username='drill-user')
-          for i in range(3):
-              Order.objects.get_or_create(customer=u, title=f'drill order {i}')
-          print('orders in the database:', Order.objects.count())
-          PY
+          python manage.py seed_demo
+          python manage.py seed_demo   # the second run must change nothing
       - name: Start the app for the load test
         run: |
           python manage.py runserver 127.0.0.1:8000 --noreload > /tmp/app.log 2>&1 &
