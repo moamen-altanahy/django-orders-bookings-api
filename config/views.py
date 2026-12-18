@@ -74,6 +74,8 @@ def status_data(request):
     return JsonResponse(
         {
             "app": "django-orders-bookings-api",
+            # the commit this build was made from, beside the commit the numbers came from
+            "build": {"commit": os.environ.get("VERCEL_GIT_COMMIT_SHA") or os.environ.get("GIT_COMMIT") or None},
             "ci": _read_json("status.json", {"generated": False}),
             "live": {
                 "checkedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
