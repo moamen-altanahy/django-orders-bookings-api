@@ -1,10 +1,10 @@
 {
   "generated": true,
-  "generatedAt": "2026-12-18T16:02:14.400611+00:00",
-  "commit": "cc8639f70d9a34c118c84209f9d60863ede21e59",
+  "generatedAt": "2026-12-18T16:07:36.310679+00:00",
+  "commit": "35fee98835f196ef426aa9597eccac47d76f32c4",
   "branch": "main",
-  "runId": "50333025492",
-  "runUrl": "https://github.com/moamen-altanahy/django-orders-bookings-api/actions/runs/50333025492",
+  "runId": "50334035480",
+  "runUrl": "https://github.com/moamen-altanahy/django-orders-bookings-api/actions/runs/50334035480",
   "tests": {
     "unit": 74,
     "integration": 0,
@@ -15,7 +15,7 @@
   },
   "drill": {
     "ok": true,
-    "dumpBytes": 30871,
+    "dumpBytes": 30873,
     "tablesCompared": 12,
     "tablesMatched": 12
   },
@@ -26,7 +26,7 @@
     "lines": 93.3
   },
   "load": {
-    "p95Ms": 53.7,
+    "p95Ms": 57.2,
     "requests": 300,
     "errors": 0
   },
