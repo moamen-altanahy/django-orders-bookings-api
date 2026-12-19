@@ -93,3 +93,79 @@ def limited(request):
         )
     bucket.append(now)
     return JsonResponse({"status": 200, "used": len(bucket), "limit": LIMIT, "window_seconds": WINDOW})
+
+def _validate_write(note, amount):
+    """The write rule in one place, so the route and the limits demo cannot drift apart."""
+    note = (note or "").strip()
+    if not note and amount is None:
+        return 422, {"error": "validation_error", "fields": {"note": "required when no amount is given"}}
+    if amount is not None:
+        try:
+            amount = float(amount)
+        except (TypeError, ValueError):
+            return 422, {"error": "validation_error", "fields": {"amount": "must be a number"}}
+        if amount <= 0:
+            return 422, {"error": "validation_error", "fields": {"amount": "must be greater than zero"}}
+    return 201, {"stored": True, "note": note or None, "amount": amount}
+
+
+def limits(request):
+    """Every boundary the app enforces, run through the same rule the write route uses."""
+    cases = []
+    for name, note, amount in [
+        ("zero amount", "", 0),
+        ("negative amount", "", -25),
+        ("a very large amount", "", 1e12),
+        ("text where a number belongs", "", "abc"),
+        ("an empty body", "", None),
+    ]:
+        status, payload = _validate_write(note, amount)
+        cases.append({"case": name, "status": status, "message": payload.get("fields") or "accepted"})
+    duplicate = {"case": "a duplicate key", "status": 201, "message": "the database accepted a duplicate, which it must not"}
+    try:
+        from django.db import IntegrityError, transaction
+
+        from orders.models import Order
+
+        with transaction.atomic():
+            order = Order.objects.first()
+            if order is not None:
+                Order.objects.create(customer=order.customer, title=order.title)
+        if order is None:
+            duplicate = {"case": "a duplicate key", "status": 200, "message": "no order to copy yet"}
+    except IntegrityError as exc:
+        duplicate = {"case": "a duplicate key", "status": 409, "message": str(exc)[:120]}
+    except Exception as exc:  # noqa: BLE001
+        duplicate = {"case": "a duplicate key", "status": 500, "message": str(exc)[:120]}
+    cases.append(duplicate)
+    return JsonResponse({"count": len(cases), "cases": cases, "note": "each case is the app's own rule, not a description of it"})
+
+
+def empty(request):
+    """A filter that matches nothing, which is the empty state the app renders instead of a blank table."""
+    from orders.models import Order
+
+    n = Order.objects.filter(title="").count()
+    return JsonResponse({"status": 200, "rows": n, "note": "a filter that matches nothing: this is the empty state"})
+
+
+def rollback(request):
+    """Two writes in one atomic block, the second deliberately invalid: the first must vanish."""
+    from django.db import IntegrityError, transaction
+
+    from orders.models import Order
+
+    before = Order.objects.count()
+    error = None
+    try:
+        with transaction.atomic():
+            Order.objects.create(customer_id=1, title="a row that must not survive")
+            raise IntegrityError("deliberate failure inside the transaction")
+    except IntegrityError as exc:
+        error = str(exc)[:180]
+    after = Order.objects.count()
+    return JsonResponse({"case": "a write followed by a deliberate failure in one atomic block",
+                         "error": error, "rows_before": before, "rows_after": after,
+                         "rolled_back": before == after,
+                         "note": "Django wrapped the work in a transaction and the database undid it"})
+

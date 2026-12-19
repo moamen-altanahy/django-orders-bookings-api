@@ -97,8 +97,17 @@ class Command(BaseCommand):
                 )
                 created["notifications"] += int(notified)
 
-        total = Order.objects.count()
+        from django.apps import apps as django_apps
+
         self.stdout.write(
             f"seeded: {created['users']} users, {created['orders']} orders, "
-            f"{created['notifications']} notifications; the book now holds {total} orders"
+            f"{created['notifications']} notifications"
         )
+        for model in django_apps.get_models():
+            if model._meta.app_label not in {"orders", "notifications", "accounts"}:
+                continue
+            try:
+                n = model.objects.count()
+            except Exception:  # noqa: BLE001
+                continue
+            self.stdout.write(f"  {model._meta.db_table}: {n} rows")
