@@ -59,9 +59,10 @@ class Command(BaseCommand):
                       "role": Role.STAFF},
         )
         created["users"] += int(made)
-        if not staff.has_usable_password():
-            staff.set_password("seed-only-not-for-production")
-            staff.save()
+        # always set it: a freshly created user has an empty password, which Django counts as usable,
+        # so a "only if missing" check leaves the account impossible to sign in to
+        staff.set_password("seed-only-not-for-production")
+        staff.save()
 
         for row in STAFF:
             _, made = User.objects.get_or_create(username=row["username"], defaults={**row, "role": Role.STAFF})

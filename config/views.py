@@ -58,7 +58,24 @@ def api_root(request):
 
 def health(request):
     ok = _db_ok()
-    return JsonResponse({"status": "ok" if ok else "degraded", "database": ok}, status=200 if ok else 503)
+    # which database this deployment is actually on, without credentials: a staging project that
+    # silently fell back to SQLite looks healthy and answers nothing, so say it out loud
+    url = os.environ.get("DATABASE_URL", "")
+    host = ""
+    if url:
+        try:
+            from urllib.parse import urlparse
+
+            host = urlparse(url).hostname or ""
+        except Exception:  # noqa: BLE001
+            host = ""
+    payload = {
+        "status": "ok" if ok else "degraded",
+        "database": ok,
+        "database_url_set": bool(url),
+        "database_host": host,
+    }
+    return JsonResponse(payload, status=200 if ok else 503)
 
 
 # ------------------------------------------------------------------ status page
