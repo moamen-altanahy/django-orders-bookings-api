@@ -74,6 +74,8 @@ def health(request):
         "database": ok,
         "database_url_set": bool(url),
         "database_host": host,
+        # the commit this instance is running: Vercel sets VERCEL_GIT_COMMIT_SHA, nothing sets GIT_COMMIT
+        "commit": os.environ.get("VERCEL_GIT_COMMIT_SHA") or os.environ.get("GIT_COMMIT") or None,
     }
     return JsonResponse(payload, status=200 if ok else 503)
 
