@@ -36,7 +36,7 @@ jobs:
         run: |
           coverage run -m pytest -q --junitxml=junit.xml
           coverage json -o coverage.json
-          coverage report
+          coverage report --fail-under=70
       - name: Migrate and seed the edge cases
         run: |
           python manage.py migrate --noinput

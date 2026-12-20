@@ -7,6 +7,7 @@ from .views import AuditListView, api_root, health, index, status_data, status_p
 urlpatterns = [
     path("", index),
     path("api/", api_root),
+    path("api/health", health),
     path("api/health/", health),
     path("api/status/", status_data),
     path("api/audit/", AuditListView.as_view()),

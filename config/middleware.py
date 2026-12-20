@@ -22,6 +22,13 @@ class RequestIDMiddleware:
         started = time.monotonic()
         response = self.get_response(request)
         response[HEADER] = request.request_id
+        # The app's own pages and the Swagger bundle it would load from jsDelivr, nothing else.
+        response.setdefault(
+            "Content-Security-Policy",
+            "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+            "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data:; "
+            "connect-src 'self'; font-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
+        )
         elapsed_ms = int((time.monotonic() - started) * 1000)
         if response.status_code >= 500:
             logger.error(
