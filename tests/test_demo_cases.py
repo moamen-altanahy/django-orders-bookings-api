@@ -34,3 +34,11 @@ def test_a_failed_transaction_leaves_nothing_behind(client):
     assert body["error"], "the deliberate failure has to happen for this to be a rollback"
     assert body["rows_after"] == body["rows_before"]
     assert body["rolled_back"] is True
+
+
+def test_the_recording_is_served_by_the_app(client):
+    r = client.get("/demo/video")
+    assert r.status_code == 200, r.status_code
+    assert r["Content-Type"] == "video/mp4"
+    body = b"".join(r.streaming_content) if getattr(r, "streaming", False) else r.content
+    assert len(body) > 100_000, len(body)

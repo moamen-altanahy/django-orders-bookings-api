@@ -145,6 +145,16 @@ def status_data(request):
     )
 
 
+def demo_video(request):
+    """The walkthrough recording, served by the app itself so the link on the status page is real."""
+    from django.http import FileResponse, Http404
+
+    path = Path(__file__).resolve().parent.parent / "docs" / "walkthrough-video.mp4"
+    if not path.exists():
+        raise Http404("no recording is stored in this repository")
+    return FileResponse(open(path, "rb"), content_type="video/mp4")
+
+
 def status_page(request):
     """Public page: no login, no API key, every number read from status.json and a live db check."""
     return render(request, "status.html")
