@@ -73,3 +73,26 @@ def test_status_numbers_are_read_at_request_time_with_a_baked_fallback(client, m
     monkeypatch.setattr(_u, "urlopen", boom)
     body = client.get("/api/status/").json()
     assert body["numbersSource"] == "baked", body["numbersSource"]
+
+
+def test_status_accepts_the_numbers_file_wrapped_under_ci(client, monkeypatch):
+    import json as _json
+    import urllib.request as _u
+
+    class _Resp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self):
+            return _json.dumps({"ci": {"generated": True, "commit": "abc1234"}}).encode()
+
+    import config.views as views
+
+    views._NUMBERS.update({"at": 0.0, "data": None, "source": "baked"})
+    monkeypatch.setattr(_u, "urlopen", lambda *a, **k: _Resp())
+    body = client.get("/api/status/").json()
+    assert body["ci"]["commit"] == "abc1234", body["ci"]
+    views._NUMBERS.update({"at": 0.0, "data": None, "source": "baked"})

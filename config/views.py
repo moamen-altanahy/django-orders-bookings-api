@@ -107,10 +107,15 @@ def _numbers():
     try:
         with urllib.request.urlopen(NUMBERS_URL, timeout=2) as fh:
             data = json.loads(fh.read().decode("utf-8"))
+        # the file is the bare numbers object here and wrapped under "ci" in other repos: take both
+        if isinstance(data, dict) and isinstance(data.get("ci"), dict):
+            data = data["ci"]
         _NUMBERS.update({"at": now, "data": data, "source": "live"})
         return data, "live"
     except Exception:  # noqa: BLE001 - offline or the file is gone: the baked copy still answers
         data = _read_json("status.json", {"generated": False})
+        if isinstance(data, dict) and isinstance(data.get("ci"), dict):
+            data = data["ci"]
         _NUMBERS.update({"at": now, "data": data, "source": "baked"})
         return data, "baked"
 
