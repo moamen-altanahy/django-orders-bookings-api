@@ -90,7 +90,33 @@ def _read_json(name, default):
         return default
 
 
+NUMBERS_URL = (
+    "https://raw.githubusercontent.com/moamen-altanahy/django-orders-bookings-api/main/status.json"
+)
+_NUMBERS = {"at": 0.0, "data": None, "source": "baked"}
+
+
+def _numbers():
+    """CI commits its numbers with [skip ci], so that commit is never deployed: read them at
+    request time instead, and keep the copy baked into this build as the fallback."""
+    import urllib.request
+
+    now = time.time()
+    if _NUMBERS["data"] is not None and now - _NUMBERS["at"] < 60:
+        return _NUMBERS["data"], _NUMBERS["source"]
+    try:
+        with urllib.request.urlopen(NUMBERS_URL, timeout=2) as fh:
+            data = json.loads(fh.read().decode("utf-8"))
+        _NUMBERS.update({"at": now, "data": data, "source": "live"})
+        return data, "live"
+    except Exception:  # noqa: BLE001 - offline or the file is gone: the baked copy still answers
+        data = _read_json("status.json", {"generated": False})
+        _NUMBERS.update({"at": now, "data": data, "source": "baked"})
+        return data, "baked"
+
+
 def status_data(request):
+    numbers, numbers_source = _numbers()
     started = time.perf_counter()
     ok = _db_ok()
     db_ms = round((time.perf_counter() - started) * 1000, 1)
@@ -99,7 +125,9 @@ def status_data(request):
             "app": "django-orders-bookings-api",
             # the commit this build was made from, beside the commit the numbers came from
             "build": {"commit": os.environ.get("VERCEL_GIT_COMMIT_SHA") or os.environ.get("GIT_COMMIT") or None},
-            "ci": _read_json("status.json", {"generated": False}),
+            "ci": numbers,
+            # where those numbers came from: the latest run over the network, or the copy baked into this build
+            "numbersSource": numbers_source,
             "live": {
                 "checkedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                 "status": "ok" if ok else "degraded",

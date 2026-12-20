@@ -41,3 +41,35 @@ def test_counts_add_up_when_the_unit_suite_fails(tmp_path):
     status = run(tmp_path, 15, 2, "RESULT: 10 passed, 0 failed")
     t = status["tests"]
     assert t["total"] == t["passed"] + t["failed"] == 25
+
+
+def test_status_numbers_are_read_at_request_time_with_a_baked_fallback(client, monkeypatch):
+    import json as _json
+    import urllib.request as _u
+
+    class _Resp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self):
+            return _json.dumps({"generated": True, "commit": "feedface", "tests": {"total": 1}}).encode()
+
+    import config.views as views
+
+    views._NUMBERS.update({"at": 0.0, "data": None, "source": "baked"})
+    monkeypatch.setattr(_u, "urlopen", lambda *a, **k: _Resp())
+    body = client.get("/api/status/").json()
+    assert body["numbersSource"] == "live", body["numbersSource"]
+    assert body["ci"]["commit"] == "feedface"
+
+    views._NUMBERS.update({"at": 0.0, "data": None, "source": "baked"})
+
+    def boom(*a, **k):
+        raise OSError("offline")
+
+    monkeypatch.setattr(_u, "urlopen", boom)
+    body = client.get("/api/status/").json()
+    assert body["numbersSource"] == "baked", body["numbersSource"]
