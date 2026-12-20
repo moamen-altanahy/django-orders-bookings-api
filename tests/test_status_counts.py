@@ -130,3 +130,11 @@ def test_status_json_is_bare_and_readable_from_the_portfolio_origin(client):
     body = r.json()
     assert "tests" in body or body.get("generated") is False, body
     assert r["Access-Control-Allow-Origin"] == "https://moamen-altanahy.github.io", dict(r.headers)
+
+
+def test_the_numbers_are_fetched_from_the_status_branch():
+    import config.views as views
+
+    url = views._numbers_url()
+    assert "/status/status.json" in url, url
+    assert url.startswith("https://raw.githubusercontent.com/"), url

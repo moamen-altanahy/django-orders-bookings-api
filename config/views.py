@@ -90,9 +90,11 @@ def _read_json(name, default):
         return default
 
 
-NUMBERS_URL = (
-    "https://raw.githubusercontent.com/moamen-altanahy/django-orders-bookings-api/main/status.json"
-)
+def _numbers_url() -> str:
+    """CI publishes the numbers to a branch no Vercel project watches, so that commit costs no
+    deployment record at all. main would trigger a build and a canceled record on every run."""
+    branch = os.environ.get("NUMBERS_BRANCH", "status")
+    return "https://raw.githubusercontent.com/moamen-altanahy/django-orders-bookings-api/%s/status.json" % branch
 _NUMBERS = {"at": 0.0, "data": None, "source": "baked"}
 
 
@@ -105,7 +107,7 @@ def _numbers():
     if _NUMBERS["data"] is not None and now - _NUMBERS["at"] < 60:
         return _NUMBERS["data"], _NUMBERS["source"]
     try:
-        with urllib.request.urlopen(NUMBERS_URL, timeout=2) as fh:
+        with urllib.request.urlopen(_numbers_url(), timeout=2) as fh:
             data = json.loads(fh.read().decode("utf-8"))
         # the file is the bare numbers object here and wrapped under "ci" in other repos: take both
         if isinstance(data, dict) and isinstance(data.get("ci"), dict):
