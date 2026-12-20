@@ -2,7 +2,8 @@ from django.contrib import admin
 from django.urls import include, path
 
 from . import demo
-from .views import AuditListView, api_root, demo_video, health, index, status_data, status_page
+from .views import (AuditListView, api_root, demo_video, health, index, status_data, status_json_flat,
+                    status_page)
 
 urlpatterns = [
     path("", index),
@@ -10,6 +11,7 @@ urlpatterns = [
     path("api/health", health),
     path("api/health/", health),
     path("api/status/", status_data),
+    path("status.json", status_json_flat),
     path("api/audit/", AuditListView.as_view()),
     path("status", status_page),
     path("status/", status_page),

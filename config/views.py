@@ -145,6 +145,21 @@ def status_data(request):
     )
 
 
+STATUS_ALLOWED_ORIGIN = os.environ.get("STATUS_ALLOWED_ORIGIN", "https://moamen-altanahy.github.io")
+
+
+def status_json_flat(request):
+    """The numbers on their own, for the portfolio page to read at load time: the same content as
+    the "ci" block of /api/status, bare, and readable from the portfolio origin."""
+    data, source = _numbers()
+    body = dict(data) if isinstance(data, dict) else {"generated": False}
+    body["numbersSource"] = source
+    return JsonResponse(body, headers={
+        "Access-Control-Allow-Origin": STATUS_ALLOWED_ORIGIN,
+        "Cache-Control": "no-store",
+    })
+
+
 def demo_video(request):
     """The walkthrough recording, served by the app itself so the link on the status page is real."""
     from django.http import FileResponse, Http404

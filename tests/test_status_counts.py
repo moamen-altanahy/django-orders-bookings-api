@@ -122,3 +122,11 @@ def test_failures_are_counted_and_named(tmp_path):
     assert tests["failed"] == 3, tests
     assert tests["failedNamesTotal"] == 3, tests
     assert tests["failedNames"][0].endswith("::bad0"), tests
+
+
+def test_status_json_is_bare_and_readable_from_the_portfolio_origin(client):
+    r = client.get("/status.json", HTTP_ORIGIN="https://moamen-altanahy.github.io")
+    assert r.status_code == 200, r.status_code
+    body = r.json()
+    assert "tests" in body or body.get("generated") is False, body
+    assert r["Access-Control-Allow-Origin"] == "https://moamen-altanahy.github.io", dict(r.headers)
