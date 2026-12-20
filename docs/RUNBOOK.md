@@ -1,62 +1,95 @@
-# Runbook
+# Runbook — Orders and Bookings API
 
-What to do when something is wrong, in the order you would actually do it.
+## 1. Check the service
 
-## The site is down
+```bash
+curl -s https://django-orders-bookings-api.vercel.app/api/health/ | jq .
+curl -s https://django-orders-bookings-api.vercel.app/api/status/ | jq '.tests, .coverage.lines, .load.p95Ms'
+curl -s https://django-orders-bookings-api.vercel.app/status | head -20
+```
 
-1. Open `https://django-orders-bookings-api.vercel.app/api/health/`. A 503 means the app is up and the
-   database is not; a timeout or a platform error page means the function is not running.
-2. If the health route answers 503, the database is the problem: check the Neon project for the
-   environment, then the connection string in the Vercel project's environment variables.
-3. If the function itself is failing, open the deployment in Vercel and read the runtime logs. Every
-   request carries a request id in its log line; the same id is in the response header, so a user's
-   report can be traced to one line.
-4. Roll back by promoting the previous production deployment. That is one click and takes seconds; it
-   does not need a new build, which matters when the build itself is the suspect.
+The home page shows the service description and the database status; `/api/` returns the same as JSON.
+`/api/health/` answers 503 when the database is unreachable.
 
-## The status page shows numbers that do not match the build
+## 2. Run it locally
 
-The numbers come from `status.json`, committed by CI, so they can lag the build by one deploy. The page
-names both commits. To make them match, deploy again from a tree that has the latest `status.json`:
-`git pull --rebase` first, because a CLI deploy ships the working tree and a tree missing the file will
-serve a page that says no run has happened.
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env                     # set SECRET_KEY; DATABASE_URL empty means SQLite
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver               # http://127.0.0.1:8000
+```
 
-## The status page says "no run yet"
+Docker Compose brings up the app with Postgres and Redis:
 
-`status.json` is missing from the build. Check that it is in the repository (CI commits it back on main
-only) and that it is not listed in `.vercelignore`. Then deploy again from a pulled tree.
+```bash
+docker compose up --build
+```
 
-## The restore drill fails
+## 3. Environment
 
-Read `drill.log` in the run's artifacts. A failure is one of three things: the database refused the
-connection, the dump did not restore (look for the first error line, not the summary), or a table's row
-count differs between source and restore. The third is the one that matters: it means rows were lost or
-changed in the round trip, and it should be treated as a real backup problem until proven otherwise.
+| Variable | Meaning |
+| --- | --- |
+| `DEBUG`, `SECRET_KEY`, `ALLOWED_HOSTS` | standard Django settings; the secret must be long and random |
+| `DATABASE_URL` | Postgres connection string; empty means SQLite |
+| `REDIS_URL`, `CELERY_BROKER_URL` | the broker and the throttle cache; with no broker the notification runs inline |
+| `PER_USER_RATE_LIMIT` | requests per user, e.g. `60/min` |
+| `ACCESS_TOKEN_MINUTES` | access token lifetime, 15 by default |
 
-## A customer says their order is stuck
+## 4. Tests, the way CI runs them
 
-Check the order's status and the transitions the service allows. `ALLOWED_TRANSITIONS` in
-`orders/services.py` is the rule; a status that is not reachable from the current one will be refused with
-a 400 and the reason. Moving an order by hand in the database bypasses the notification that a real
-transition sends, so prefer the API.
+```bash
+coverage run -m pytest --junitxml=junit.xml
+coverage json -o coverage.json
+python manage.py migrate && python manage.py seed_edge_cases      # the edge-case seed CI uses
+python manage.py runserver 127.0.0.1:3000 &
+LOAD_URL=http://127.0.0.1:3000/api/health LOAD_REQUESTS=300 LOAD_CONCURRENCY=15 node scripts/load-test.mjs
+node scripts/backup-restore-drill.mjs
+python scripts/status_report.py --coverage coverage.json --junit junit.xml \
+  --load load-results.json --drill drill.json --out status.json
+```
 
-## The API is being hammered
+## 5. Deploy
 
-Two limits exist: per user, and per IP on login and register. A 429 carries `Retry-After`. If the traffic
-is legitimate, raise `PER_USER_RATE_LIMIT` in the environment rather than in code, so the change does not
-need a deploy. If it is a password-guessing run, the login limit is already the defence; rotate
-`SECRET_KEY` only if there is evidence a token was issued to the attacker, because rotating it signs
-everyone out.
+Push to `main`: GitHub Actions runs the pipeline, Vercel builds the same commit. `DATABASE_URL`,
+`SECRET_KEY`, `DEBUG=0` and `ALLOWED_HOSTS` live in the Vercel project. CI commits the fresh
+`status.json`, and that commit is the deployment that carries the numbers.
 
-## Deploying
+## 6. Rollback
 
-`main` deploys to production. `staging` deploys to the staging project, which has its own database and its
-own environment variables; nothing in the staging project points at production data. A deploy from a local
-tree ships that tree, so pull first, and check `/api/status/` afterwards for the build commit.
+Revert the commit on `main` and push; Vercel redeploys the previous build. Migrations are additive in this
+project; if a rollback would drop a column, restore from the last dump instead (section 7).
 
-## Restoring data
+## 7. Backup and restore
 
-The drill proves the dump restores; it does not restore production for you. To restore for real: take the
-dump from the time you want, create a new database, restore into it, point `DATABASE_URL` at it in a
-preview deployment first, check the row counts and the app, and only then move production. Never restore
-over the live database.
+```bash
+node scripts/backup-restore-drill.mjs                    # dump → scratch DB → compare 12 tables → drop
+pg_dump "$DATABASE_URL" -Fc > orders-$(date +%F).dump
+pg_restore -d "$DATABASE_URL" --clean --if-exists orders-$(date +%F).dump
+```
+
+The drill compares twelve tables, including Django's own, and fails the build when the counts differ.
+
+## 8. Seed
+
+`python manage.py seed_edge_cases` creates the ugly cases the demo walks through: an order in each state,
+one that a customer may not cancel, and the refusals the guided demo triggers.
+
+## 9. When something looks wrong
+
+1. `curl -s <base>/api/health/ | jq .` — the database check is here.
+2. `<base>/api/status/` — the numbers of the last green run, with the run link.
+3. `X-Request-ID` from the response header, then grep the logs for it.
+4. `GET /api/audit/` as an admin — who wrote what, with the request id.
+5. `curl -s <base>/api/errors/summary` — client-side errors in the last 24 hours.
+
+| Symptom | Likely cause | What to do |
+| --- | --- | --- |
+| `401` | access token expired (15 minutes) | refresh with the refresh token, or log in again |
+| `403` on an order | not the owner, or the role lacks the permission | check the token's user and role |
+| `400` on `POST /api/orders/{id}/status/` | the transition is not in `ALLOWED_TRANSITIONS` | check the flow in `docs/ARCHITECTURE.md` |
+| `429` with `Retry-After` | `PER_USER_RATE_LIMIT` spent | wait; raise it only for a test run |
+| Notification never arrives | no broker, or the customer has no email | the row is still in `notifications`; the email is the extra channel |
+| `500` on every request | `SECRET_KEY` or `DATABASE_URL` missing on the host | set both, redeploy |

@@ -1,55 +1,84 @@
-# Decisions
+# Technical decisions — Orders and Bookings API
 
-Each entry says what was chosen, what it cost, and what would make it wrong.
+Format: what was chosen, what was rejected, why, and what it costs. The file that carries each decision
+is named so the reader can check it.
 
-## JWT with a 15-minute access token, not sessions
+## D-001 — The status flow is a table checked inside the transaction
 
-The API is consumed by a client that may be a phone app or a script, and neither carries a cookie jar
-naturally. A short access token with a 7-day refresh keeps a stolen access token useful for minutes. The
-cost is that logout cannot revoke an access token before it expires; the refresh token is what gets
-invalidated. Wrong choice if this becomes a browser-first product, where a session cookie plus CSRF is
-simpler and revocable.
+**Chosen.** `ALLOWED_TRANSITIONS` in `orders/services.py` is consulted inside `transaction.atomic()`, and
+anything outside it answers 400.
+**Rejected.** Letting the client PATCH `status` directly, or validating the flow in the serializer.
+**Why.** A status field a client can write is a status field that will be written wrong: backwards, or
+straight from pending to completed. A table checked in the transaction also survives two requests
+arriving at once.
+**Cost.** Every new state means editing the table and the tests, and a bulk correction has to go through
+the same path.
 
-## The order state machine lives in services.py, not in the view
+## D-002 — Object-level permissions, not just role checks
 
-Transitions are a business rule, and a view is a transport detail. Putting the table in one module means
-the rule can be tested without HTTP and cannot be bypassed by a second endpoint that forgets it. The cost
-is an extra function call and a slightly less obvious view. Wrong choice if the rule ever differs per
-role, at which point the table needs a dimension it does not have.
+**Chosen.** Role permissions per endpoint plus an ownership check on the object: a customer sees and
+cancels only their own order, and only while it is `pending`.
+**Rejected.** A single "authenticated" permission with filtering in the queryset only.
+**Why.** A filter hides a record from a list; it does not stop `GET /api/orders/<someone-else's-id>/`.
+The test suite reads another customer's order and expects a refusal.
+**Cost.** Each new endpoint needs its own object check, and the tests have to cover the cross-customer
+case for each one.
 
-## Two throttles, counted differently
+## D-003 — Notifications are sent after the commit, through a queue
 
-Ordinary requests count per user, because a user is the thing that misbehaves. Login and register count
-per IP, because an attacker trying passwords has no account yet. The cost is that a shared office IP can
-hit the login limit legitimately; the limit is 10 a minute, which is high enough for a person and low
-enough to make guessing pointless. Wrong choice if the API is used by a large office behind one address.
+**Chosen.** `transaction.on_commit` hands the notification to a Celery task; with no broker configured it
+runs inline.
+**Rejected.** Sending the email inside the request, before the transaction commits.
+**Why.** A mail sent before the commit can announce a status change that then rolls back. Running inline
+without a broker keeps local development and the hosted copy working with no Redis.
+**Cost.** Delivery is at-most-once: a crash between commit and send loses the email, and the row stays
+unread in the database, which is the visible record.
 
-## Numbers on the status page are written by CI, never by hand
+## D-004 — Audit rows for every write
 
-A number typed into a page drifts from reality the first week and nobody notices. CI writes `status.json`
-from junit, coverage, the load test and the drill, and commits it back with `[skip ci]`. The cost is a
-second commit per run and a page that can lag the build by one deploy; the page shows both commits so the
-lag is visible instead of hidden. Wrong choice if a run cannot write to the repository, at which point the
-page would need to read the numbers from somewhere else rather than fall back to typing them.
+**Chosen.** `config/audit.py` writes `audit_log` rows with actor, action, record, request id and ip; the
+log is readable by an admin only.
+**Rejected.** Relying on Django admin history, which covers only changes made through the admin.
+**Why.** "Who moved this order and from where" has to be answerable for API writes, which is where all
+the traffic is.
+**Cost.** One insert per write, and the table grows with traffic.
 
-## The restore drill dumps plain SQL and restores with psql
+## D-005 — JWT with a short access token, no session table
 
-The custom-format dump plus `pg_restore` broke the day the CI runner's client tools were newer than the
-postgres service: `pg_restore` replays `SET transaction_timeout`, the older server rejects it, and a
-healthy restore exits non-zero. A drill that fails for that reason teaches people to ignore the drill.
-Plain SQL with `ON_ERROR_STOP` tests the data instead of the version pair. The cost is a slower dump on
-large databases. Wrong choice if dumps grow past a few hundred megabytes, where the custom format's
-compression and parallel restore matter more than version tolerance.
+**Chosen.** SimpleJWT: access 15 minutes (`ACCESS_TOKEN_MINUTES`), refresh 7 days.
+**Rejected.** Session cookies with a server-side store.
+**Why.** The API is consumed by scripts and a client that may not share a cookie jar; a short access
+token limits the damage of a leaked one.
+**Cost.** No server-side revocation before expiry: logout on the client drops the token, and the refresh
+token has to expire.
 
-## The drill discovers its tables instead of carrying a list
+## D-006 — SQLite for local runs, Postgres for the deployment
 
-The first version listed three table names, copied from the project it was written in. In the next two
-projects those tables did not exist, so the drill died on a table that was never there and reported a
-failure that had nothing to do with backups. Reading `information_schema` costs one query and cannot be
-wrong about which project it is running in.
+**Chosen.** `dj-database-url` reads `DATABASE_URL`; empty means SQLite.
+**Rejected.** Requiring a database container to run the tests.
+**Why.** The suite is the thing that has to run everywhere, and the ORM keeps the queries portable.
+**Cost.** Some Postgres-specific behaviour (locking, index use) is only exercised in CI, where Postgres
+runs as a service.
 
-## Only orders are modelled, though the service is named for orders and bookings
+## D-007 — The rate limit is per user and configurable
 
-Bookings are not implemented. The name was set when the service was scoped, and renaming it now would
-break the URLs the portfolio points at. The honest position is stated on the status page and in the case
-study rather than implied: there is an orders API here, and a bookings model would be new work.
+**Chosen.** `PerUserRateThrottle` with `PER_USER_RATE_LIMIT` (default `60/min`), 429 with `Retry-After`.
+**Rejected.** A global limit, or a hard-coded constant.
+**Why.** One noisy client should not exhaust the API for everyone, and CI has to raise the limit to run
+the load test.
+**Cost.** A user with two integrations shares one budget.
+
+## D-008 — The status numbers are a file CI writes
+
+**Chosen.** `scripts/status_report.py` reads coverage, pytest, load and drill output and writes
+`status.json`; the status page renders it, CI commits it back.
+**Rejected.** Numbers typed into the template.
+**Why.** The page has to describe the run that produced the deployment, with a link to it.
+**Cost.** CI needs write permission, and the status commit itself deploys.
+
+## Limits of the free tier
+
+- No staging deployment with its own database.
+- No Redis on the hosted copy, so notifications run inline (D-003).
+- Free Neon Postgres has no managed backup: the restore drill in CI plus a `pg_dump` is the story.
+- Demo admin and staff accounts are disabled on the live deployment.
