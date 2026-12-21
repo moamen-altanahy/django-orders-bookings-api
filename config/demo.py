@@ -156,16 +156,28 @@ def rollback(request):
     from orders.models import Order
 
     before = Order.objects.count()
+    customer_id = Order.objects.values_list("customer_id", flat=True).first()
+    if customer_id is None:
+        # nothing to write against: say so rather than counting zero rows twice and calling it a rollback
+        return JsonResponse({"case": "a write followed by a deliberate failure in one atomic block",
+                             "error": "no customer row exists, so a write could not be attempted",
+                             "probe_created": False, "rows_before": before, "rows_after": before,
+                             "rolled_back": False,
+                             "note": "this case reports failure rather than a green tick it did not earn"})
     error = None
+    written = False
     try:
         with transaction.atomic():
-            Order.objects.create(customer_id=1, title="a row that must not survive")
+            row = Order.objects.create(customer_id=customer_id, title="a row that must not survive")
+            # prove the row landed before the failure: without this, counting before and after
+            # proves nothing when the write never happened
+            written = Order.objects.filter(pk=row.pk).exists()
             raise IntegrityError("deliberate failure inside the transaction")
     except IntegrityError as exc:
         error = str(exc)[:180]
     after = Order.objects.count()
     return JsonResponse({"case": "a write followed by a deliberate failure in one atomic block",
-                         "error": error, "rows_before": before, "rows_after": after,
-                         "rolled_back": before == after,
+                         "error": error, "probe_created": written, "rows_before": before, "rows_after": after,
+                         "rolled_back": bool(error) and written and before == after,
                          "note": "Django wrapped the work in a transaction and the database undid it"})
 
