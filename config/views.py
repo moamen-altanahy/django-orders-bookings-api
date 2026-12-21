@@ -72,12 +72,50 @@ def health(request):
     payload = {
         "status": "ok" if ok else "degraded",
         "database": ok,
+        # sqlite here would mean the deployment fell back to a file: say which engine answered
+        "database_engine": connection.vendor,
         "database_url_set": bool(url),
         "database_host": host,
         # the commit this instance is running: Vercel sets VERCEL_GIT_COMMIT_SHA, nothing sets GIT_COMMIT
         "commit": os.environ.get("VERCEL_GIT_COMMIT_SHA") or os.environ.get("GIT_COMMIT") or None,
     }
     return JsonResponse(payload, status=200 if ok else 503)
+
+
+# ------------------------------------------------------------------ errors
+# A browser that hits an error posts it here, and the count is public so a scheduled check can read
+# it without a token. Only the count is public: the messages stay behind the admin audit view.
+def error_sink(request):
+    import json as _json
+
+    if request.method != "POST":
+        return JsonResponse({"detail": "POST only"}, status=405)
+    try:
+        body = _json.loads(request.body or b"{}")
+    except Exception:  # noqa: BLE001
+        body = {}
+    message = str(body.get("message") or "")[:4000]
+    if not message:
+        return JsonResponse({"stored": False, "detail": "message is required"}, status=400)
+    try:
+        from config.errors import record_error
+
+        record_error(
+            message=message,
+            stack=str(body.get("stack") or ""),
+            path=str(body.get("path") or request.path),
+            request_id=getattr(request, "request_id", ""),
+            user_agent=(request.META.get("HTTP_USER_AGENT") or "")[:300],
+        )
+    except Exception:  # noqa: BLE001 - storing it is best effort; the log already has it
+        return JsonResponse({"stored": False}, status=202)
+    return JsonResponse({"stored": True}, status=202)
+
+
+def errors_summary(request):
+    from config.errors import error_count
+
+    return JsonResponse({"count": error_count(24)}, json_dumps_params={"ensure_ascii": False})
 
 
 # ------------------------------------------------------------------ status page
@@ -123,6 +161,8 @@ def _numbers():
 
 
 def status_data(request):
+    from config.errors import error_count
+
     numbers, numbers_source = _numbers()
     started = time.perf_counter()
     ok = _db_ok()
@@ -141,6 +181,8 @@ def status_data(request):
                 "checks": {"db": {"ok": ok, "ms": db_ms}},
                 "commit": os.environ.get("VERCEL_GIT_COMMIT_SHA") or os.environ.get("GIT_COMMIT") or "dev",
             },
+            # the count the scheduled monitor watches, so the page and the alert agree
+            "errors24h": error_count(24),
             "whatsNew": _read_json("docs/whats-new.json", {}).get("items", [])[:12],
         },
         json_dumps_params={"ensure_ascii": False},

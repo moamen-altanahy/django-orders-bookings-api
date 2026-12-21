@@ -80,11 +80,6 @@ DATABASES = {
         conn_max_age=60,
     )
 }
-# Neon's pooler can hand back a connection whose search_path is empty, and then unqualified table
-# names stop resolving even though the rows are there. Set it on the connection instead of trusting it.
-if DATABASES["default"].get("ENGINE", "").endswith("postgresql"):
-    DATABASES["default"].setdefault("OPTIONS", {})["options"] = "-c search_path=public"
-
 AUTH_USER_MODEL = "accounts.User"
 
 AUTH_PASSWORD_VALIDATORS = [

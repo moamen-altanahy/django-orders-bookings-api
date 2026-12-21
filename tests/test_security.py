@@ -26,10 +26,3 @@ def test_health_is_503_when_the_database_cannot_be_reached(client, monkeypatch):
     r = client.get("/api/health")
     assert r.status_code == 503, r.status_code
     assert r.json()["status"] == "degraded", r.json()
-
-
-def test_search_path_is_pinned_on_postgres(settings):
-    engine = settings.DATABASES["default"].get("ENGINE", "")
-    if not engine.endswith("postgresql"):
-        return
-    assert settings.DATABASES["default"]["OPTIONS"]["options"] == "-c search_path=public"

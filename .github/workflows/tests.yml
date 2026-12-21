@@ -32,9 +32,16 @@ jobs:
           cache: pip
       - name: Install dependencies
         run: pip install -r requirements.txt coverage
+      - name: Integration tests against the service Postgres
+        env:
+          DATABASE_URL: postgres://app:app_pass@127.0.0.1:5432/app_db
+        run: |
+          set -o pipefail
+          python -m pytest -m integration -q 2>&1 | tee integration.log
+          grep -q "passed" integration.log
       - name: Tests with coverage
         run: |
-          coverage run -m pytest -q --junitxml=junit.xml
+          coverage run -m pytest -q -m "not integration" --junitxml=junit.xml
           coverage json -o coverage.json
           coverage report --fail-under=70
       - name: Migrate and seed the edge cases
@@ -64,7 +71,7 @@ jobs:
           set -o pipefail
           node scripts/backup-restore-drill.mjs | tee drill.log
       - name: Write the status numbers from this run
-        run: python scripts/status_report.py --coverage coverage.json --junit junit.xml --load load-results.json --drill drill.json --out status.json
+        run: python scripts/status_report.py --coverage coverage.json --junit junit.xml --load load-results.json --drill drill.json --integration integration.log --out status.json
       - name: Publish the numbers to the status branch
         if: github.event_name == 'push' && github.ref != 'refs/heads/status'
         run: |

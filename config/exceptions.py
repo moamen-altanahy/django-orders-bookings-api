@@ -5,6 +5,7 @@ fixed JSON body that leaks nothing internal, and the traceback is logged with th
 """
 
 import logging
+import traceback
 
 from django.http import Http404
 from rest_framework.response import Response
@@ -30,6 +31,19 @@ def api_exception_handler(exc, context):
         view,
         extra={"request_id": request_id, "path": getattr(request, "path", None)},
     )
+    # the log line dies with the instance; the row is what the monitor can count later
+    try:
+        from config.errors import record_error
+
+        record_error(
+            message=f"{view}: {exc}"[:4000],
+            stack=traceback.format_exc(),
+            path=getattr(request, "path", ""),
+            request_id=request_id or "",
+            user_agent=(request.META.get("HTTP_USER_AGENT") or "")[:300] if request else "",
+        )
+    except Exception:  # noqa: BLE001 - never let the sink turn one error into two
+        logger.warning("could not store the error row", exc_info=True)
     return Response(
         {
             "error": {
