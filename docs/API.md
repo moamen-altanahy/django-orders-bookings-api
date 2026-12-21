@@ -99,4 +99,5 @@ rolled-back write without an account. They write nothing that survives, except t
 | POST | `/api/demo/limited/` | Enough requests to cross the rate limit, so the `429` and its `Retry-After` are visible. |
 | GET | `/api/demo/limits/` | The limits this deployment is actually running with. |
 | GET | `/api/demo/empty/` | A valid query that matches nothing: an empty list, not an error. |
+| GET | `/api/demo/sample/` | `{"total": n, "rows": [5]}`: the count and the newest orders of the seeded demo customers. No token, no writes, and never a real customer's row. |
 | POST | `/api/demo/rollback/` | Opens a transaction, writes, rolls back, then reads back to prove the row is gone. |

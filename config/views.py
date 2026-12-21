@@ -118,6 +118,25 @@ def errors_summary(request):
     return JsonResponse({"count": error_count(24)}, json_dumps_params={"ensure_ascii": False})
 
 
+# ------------------------------------------------------------------ sample rows
+# Item 1 asks a visitor to see a real database behind a real API. The order list needs a token, so
+# this answers without one: the count and the five newest orders of the seeded demo customers, the
+# accounts `manage.py seed_demo` creates. It never writes, and it never touches a real customer's row.
+def demo_sample(request):
+    from orders.models import Order
+
+    qs = Order.objects.filter(customer__username__startswith="customer.").order_by("-id")
+    rows = [
+        {"id": order.id, "title": order.title, "status": order.status,
+         "created_at": order.created_at.isoformat()}
+        for order in qs[:5]
+    ]
+    return JsonResponse(
+        {"total": qs.count(), "rows": rows, "source": "seeded demo customers"},
+        json_dumps_params={"ensure_ascii": False},
+    )
+
+
 # ------------------------------------------------------------------ status page
 # The numbers come from status.json, which CI writes from the real test, coverage and load output.
 # Nothing here is typed by hand, and the page is part of the app so no catch-all can hide it.
