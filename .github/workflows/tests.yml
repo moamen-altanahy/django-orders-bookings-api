@@ -2,7 +2,7 @@ name: tests
 
 on:
   push:
-    branches: ["**"]
+    branches: [main, staging]
   pull_request:
 
 permissions:
@@ -66,7 +66,7 @@ jobs:
       - name: Write the status numbers from this run
         run: python scripts/status_report.py --coverage coverage.json --junit junit.xml --load load-results.json --drill drill.json --out status.json
       - name: Publish the numbers to the status branch
-        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        if: github.event_name == 'push' && github.ref != 'refs/heads/status'
         run: |
           git config user.name "ci-status"
           git config user.email "ci-status@users.noreply.github.com"
