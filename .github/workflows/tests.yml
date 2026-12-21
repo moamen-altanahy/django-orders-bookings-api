@@ -57,6 +57,12 @@ jobs:
             sleep 1
           done
           echo "the app did not answer"; tail -30 /tmp/app.log; exit 1
+      - name: End-to-end suite against the running app
+        env:
+          BASE_URL: http://127.0.0.1:8000
+        run: |
+          set -o pipefail
+          python tests/e2e.py 2>&1 | tee e2e.log
       - name: Load test (p95 budget 2000 ms)
         env:
           LOAD_URL: http://127.0.0.1:8000/api/health/
@@ -71,7 +77,7 @@ jobs:
           set -o pipefail
           node scripts/backup-restore-drill.mjs | tee drill.log
       - name: Write the status numbers from this run
-        run: python scripts/status_report.py --coverage coverage.json --junit junit.xml --load load-results.json --drill drill.json --integration integration.log --out status.json
+        run: python scripts/status_report.py --coverage coverage.json --junit junit.xml --load load-results.json --drill drill.json --integration integration.log --e2e e2e.log --out status.json
       - name: Publish the numbers to the status branch
         if: github.event_name == 'push' && github.ref != 'refs/heads/status'
         run: |
