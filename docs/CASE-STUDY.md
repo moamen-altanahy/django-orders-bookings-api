@@ -56,7 +56,7 @@ both the row and the refusal for a normal user.
 | Backup | dump 30,968 bytes, 12 tables compared, 12 matched | the restore drill in that run |
 | Security | per-object permissions, per-user throttle, audit rows with ip and request id | `tests/test_orders_permissions.py`, `tests/test_audit.py` |
 
-The README still says "65 tests"; the CI run that produced the status page counted 74. The status page
+Nothing states a count of its own any more: the badge and the page both read the number the CI run measured. The status page
 shows the CI number, and the README is the thing that is out of date.
 
 ## What is deliberately not there
@@ -118,7 +118,7 @@ broker — النسخة المستضافة — التاسك بيشتغل inline�
 | النسخ الاحتياطي | dump بحجم 30,968 بايت، 12 جدول اتقارنوا و12 اتطابقوا | اختبار الاستعادة في نفس التشغيل |
 | الأمان | صلاحيات على الكائن، حد لكل مستخدم، سطور تدقيق بالـip وrequest id | `tests/test_orders_permissions.py` و`tests/test_audit.py` |
 
-الـREADME لسه بيقول "65 tests"، والتشغيل اللي كتب صفحة الحالة عدّ 74. صفحة الحالة بتعرض رقم الـCI، والـREADME
+مفيش حاجة بتكتب رقم من عندها: البادج والصفحة بيقروا الرقم اللي تشغيل الـCI قاسه. صفحة الحالة بتعرض رقم الـCI، والـREADME
 هو اللي قديم.
 
 ## اللي مش موجود بالقصد

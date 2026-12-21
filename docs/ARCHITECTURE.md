@@ -78,7 +78,7 @@ report, migrates and seeds the edge cases, starts the app, runs the load test (3
 ## Known limits
 
 - No staging deployment with its own database.
-- The README states "65 tests"; the CI run recorded in `status.json` counts 74. The CI number is the one
+- No page or document states a test count of its own: `/api/status/` carries the number the last CI run measured, and the badge reads it from there. The CI number is the one
   the status page shows, and the difference is in the docs rather than the suite.
 - Demo admin and staff logins are disabled on the live deployment.
 - Celery needs a broker; on the hosted copy the notification runs inline after commit, which is stated in

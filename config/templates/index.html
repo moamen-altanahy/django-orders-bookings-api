@@ -100,7 +100,7 @@ fetch("/api/health/").then(function(r){return r.json();}).then(function(j){
 </script>
 <style id="upgrade-badge-pad">body{padding-bottom:56px}</style><script id="upgrade-badge">(function(){
 if (window.__upgradeBadgeLoaded) return; window.__upgradeBadgeLoaded = true;
-var CFG = {"title": "What changed in this API", "sub": "Upgraded on four axes. Everything below is running in the service you are looking at.", "tests": "51 → 65", "axes": [{"title": "Error handling", "points": ["Every response carries X-Request-ID and a 500 repeats it in the body.", "An unhandled exception returns a fixed JSON body instead of leaking internals.", "List filters are validated: a wrong status is a 400, not an empty list that reads as no orders."]}, {"title": "Permissions and security", "points": ["Login, register and refresh are limited to 10 a minute per address, on top of 60 a minute per user.", "JSON only (415 otherwise) with a 1 MB cap.", "nosniff, frame-deny, referrer-policy and HSTS on every response."]}, {"title": "Performance with larger data", "points": ["Page size is capped at 100.", "Composite indexes on customer + created_at and status + created_at."]}, {"title": "Reliable tests", "points": ["14 new tests: filter validation, the login throttle (429 on the 11th attempt), the page cap, the 415, the headers and the error envelope."]}], "meta": "Checked on the live URL after the deploy."};
+var CFG = {"title": "What changed in this API", "sub": "Upgraded on four axes. Everything below is running in the service you are looking at.", "axes": [{"title": "Error handling", "points": ["Every response carries X-Request-ID and a 500 repeats it in the body.", "An unhandled exception returns a fixed JSON body instead of leaking internals.", "List filters are validated: a wrong status is a 400, not an empty list that reads as no orders."]}, {"title": "Permissions and security", "points": ["Login, register and refresh are limited to 10 a minute per address, on top of 60 a minute per user.", "JSON only (415 otherwise) with a 1 MB cap.", "nosniff, frame-deny, referrer-policy and HSTS on every response."]}, {"title": "Performance with larger data", "points": ["Page size is capped at 100.", "Composite indexes on customer + created_at and status + created_at."]}, {"title": "Reliable tests", "points": ["The health contract, the headers, the request id echo, the validation cases and the rate limit are covered by tests that run on every push; the count on the badge is read from the status endpoint, never typed."]}], "meta": "Checked on the live URL after the deploy."};
 var host = document.createElement('div');
 host.setAttribute('data-upgrade-badge','1');
 host.style.cssText = 'position:fixed;z-index:2147483000;inset-inline-start:12px;bottom:12px;';
@@ -126,7 +126,15 @@ var style = document.createElement('style'); style.textContent = css;
 var btn = document.createElement('button');
 btn.className='pill'; btn.type='button';
 btn.setAttribute('aria-haspopup','dialog');
-btn.innerHTML = '<span class="dot"></span>v2 &middot; '+CFG.tests+' tests &middot; what changed';
+btn.innerHTML = '<span class="dot"></span>v3 &middot; <span id="testcount">tests</span> &middot; what changed';
+// the count comes from the status endpoint, which CI writes from the real run: a typed number is how
+// a badge ends up disagreeing with the app, the repo and a CV
+fetch('/api/status/', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(d){
+  var t = (d && d.tests && d.tests.total) || (d && d.ci && d.ci.tests && d.ci.tests.total);
+  // the badge lives in this component's shadow root, so document.getElementById cannot see it
+  var el = btn.querySelector('#testcount');
+  if (el && typeof t === 'number') el.textContent = t + ' tests';
+}).catch(function(){});
 var wrap = document.createElement('div'); wrap.className='wrap';
 var panel = document.createElement('div'); panel.className='panel'; panel.setAttribute('role','dialog'); panel.setAttribute('aria-modal','true');
 var axes = CFG.axes.map(function(a){ return '<div class="axis"><b>'+a.title+'</b><ul>'+a.points.map(function(p){return '<li>'+p+'</li>';}).join('')+'</ul></div>'; }).join('');

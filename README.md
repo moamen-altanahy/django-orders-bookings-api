@@ -33,7 +33,7 @@ the customer was told. This API makes all three explicit instead of leaving them
 | Rate limit | Per-user limit from `PER_USER_RATE_LIMIT` (default `60/min`); over the limit answers 429 with `Retry-After` |
 | Pagination | 20 items per page, `?page=2` |
 | Admin | Django admin for the models, and an API for managing users and roles |
-| Tests | 65 tests: auth and tokens, per-role permissions, status transitions, notifications, throttling |
+| Tests | auth and tokens, per-role permissions, status transitions, notifications, throttling, plus an end-to-end suite over HTTP. The count is not typed here: `/api/status/` carries the number the last CI run measured, and so does the badge in the app. |
 
 ## Stack
 
@@ -236,5 +236,5 @@ The API is built to fail in a way the caller can act on, and to stay quick when 
   carry composite indexes on the columns the lists actually filter and sort by
   (`customer + created_at`, `status + created_at`, `recipient + created_at`), so list queries stay
   on the index as rows grow.
-- **Tests.** 65 tests (`pytest -q`) cover the permission matrix, the status flow, throttling, the
+- **Tests.** The suite (`pytest -q`) covers the permission matrix, the status flow, throttling, the
   new input validation, pagination limits, the security headers and the error envelope.
