@@ -18,7 +18,8 @@ def run(tmp_path, junit_tests, junit_failures, e2e_line):
     out = tmp_path / "status.json"
     subprocess.run(
         [sys.executable, str(HERE / "scripts" / "status_report.py"), "--junit", str(junit),
-         "--e2e", str(e2e), "--out", str(out), "--drill", str(tmp_path / "none.json")],
+         "--e2e", str(e2e), "--integration", str(tmp_path / "integration.log"),
+         "--out", str(out), "--drill", str(tmp_path / "none.json")],
         check=True, capture_output=True,
     )
     return json.loads(out.read_text())
@@ -138,3 +139,11 @@ def test_the_numbers_are_fetched_from_the_status_branch():
     url = views._numbers_url()
     assert "/status/status.json" in url, url
     assert url.startswith("https://raw.githubusercontent.com/"), url
+
+
+def test_the_integration_count_is_added_when_the_log_exists(tmp_path):
+    (tmp_path / "integration.log").write_text("4 passed, 1 warning in 20.00s\n")
+    t = run(tmp_path, 14, 0, "RESULT: 18 passed, 0 failed")["tests"]
+    assert t["integration"] == 4, t
+    # the total is every test the runners reported, so the sum still has to hold
+    assert t["total"] == t["passed"] + t["failed"] == 36, t
