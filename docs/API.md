@@ -28,6 +28,7 @@ Base URL: the deployment host. Local: `python manage.py runserver` on `http://12
 | GET | `/api/health` | Health check. `200` with `{"status":"ok","database":true,"database_engine":"postgresql","database_host":"...","commit":"..."}`, or `503` with `"status":"degraded"` when the database cannot be reached. |
 | GET | `/api/health/` | The same health check, with the trailing slash. |
 | GET | `/api/status/` | The status numbers CI measured, as JSON. |
+| GET | `/api/status` | The same numbers without the trailing slash, so nothing has to follow a redirect to read them. |
 | GET | `/status.json` | The same numbers, flat, for a client that wants no envelope. |
 | GET | `/status` | The in-app status page: nine sections, each with its evidence link. |
 | GET | `/status/` | The same page with the trailing slash. |

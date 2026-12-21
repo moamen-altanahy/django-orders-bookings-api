@@ -11,6 +11,7 @@ urlpatterns = [
     path("api/health", health),
     path("api/health/", health),
     path("api/status/", status_data),
+    path("api/status", status_data),
     path("status.json", status_json_flat),
     path("api/audit/", AuditListView.as_view()),
     path("status", status_page),
