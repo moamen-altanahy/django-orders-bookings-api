@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 from xml.etree import ElementTree
@@ -75,8 +76,6 @@ def main() -> None:
 
     e2e_passed = e2e_failed = 0
     if Path(args.e2e).exists():
-        import re
-
         match = re.search(r"RESULT:\s*(\d+)\s*passed,\s*(\d+)\s*failed", Path(args.e2e).read_text())
         if match:
             e2e_passed, e2e_failed = int(match.group(1)), int(match.group(2))
