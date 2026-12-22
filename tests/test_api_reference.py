@@ -17,9 +17,10 @@ DOC = Path(__file__).resolve().parent.parent / "docs" / "API.md"
 
 
 def _normalise(pattern: str) -> str:
-    """`orders/(?P<pk>[^/.]+)/` -> `orders/{pk}/`."""
+    """`orders/(?P<pk>[^/.]+)/` -> `orders/{pk}/`, and the path-converter form `docs/<slug:name>` too."""
     pattern = pattern.replace("^", "").replace("$", "")
-    return re.sub(r"\(\?P<([^>]+)>[^)]*\)", r"{\1}", pattern)
+    pattern = re.sub(r"\(\?P<([^>]+)>[^)]*\)", r"{\1}", pattern)
+    return re.sub(r"<(?:[a-z]+:)?([^>]+)>", r"{\1}", pattern)
 
 
 def resolved_paths() -> set[str]:

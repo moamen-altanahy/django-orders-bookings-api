@@ -202,6 +202,9 @@ def status_data(request):
             },
             # the count the scheduled monitor watches, so the page and the alert agree
             "errors24h": error_count(24),
+            # what has been verified, with a link to the evidence for each of the nine items: the
+            # status page reads this, so an item without an entry here shows as pending, never as done
+            "axes": _read_json("docs/axes.json", {}),
             "whatsNew": _read_json("docs/whats-new.json", {}).get("items", [])[:12],
         },
         json_dumps_params={"ensure_ascii": False},
@@ -236,6 +239,92 @@ def demo_video(request):
 def status_page(request):
     """Public page: no login, no API key, every number read from status.json and a live db check."""
     return render(request, "status.html")
+
+
+# The reference documents, served from the deployment itself so that "the docs" is a URL a stranger
+# can open, not a path they have to find in a repository.
+DOCS = {
+    "api": "API.md",
+    "architecture": "ARCHITECTURE.md",
+    "decisions": "DECISIONS.md",
+    "runbook": "RUNBOOK.md",
+    "standard": "STANDARD.md",
+    "case-study": "CASE-STUDY.md",
+    "known-gaps": "KNOWN-GAPS.md",
+}
+
+_DOCS_SHELL = """<!doctype html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__ - Orders and Bookings API</title>
+<style>
+:root{color-scheme:light dark}
+body{margin:0;background:#f7f7f5;color:#1c1c1a;font:16px/1.6 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+header{border-bottom:1px solid #e2e2dd;background:#fff}
+.wrap{max-width:820px;margin:0 auto;padding:20px 24px}
+nav a{margin-right:14px;color:#0b5cad;text-decoration:none;font-size:14px}
+nav a:hover{text-decoration:underline}
+main{max-width:820px;margin:0 auto;padding:24px}
+h1{font-size:26px;margin:8px 0 16px}h2{font-size:20px;margin:24px 0 8px}h3{font-size:17px;margin:18px 0 6px}
+code{background:#ececea;padding:1px 5px;border-radius:4px;font-size:14px}
+pre{background:#1c1c1a;color:#f2f2ef;padding:14px;border-radius:8px;overflow:auto}
+pre code{background:none;color:inherit;padding:0}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14px}
+th,td{border:1px solid #dedeD8;padding:6px 9px;text-align:left}
+th{background:#efefec}
+li{margin:3px 0}
+footer{border-top:1px solid #e2e2dd;margin-top:32px;padding-top:12px;font-size:13px;color:#5b5b56}
+</style></head><body>
+<header><div class="wrap"><strong>Orders and Bookings API</strong>
+<nav style="margin-top:8px">__NAV__</nav></div></header>
+<main>__BODY__</main>
+<footer>Served by this deployment from the repository's own docs directory.
+<a href="/status">status</a> &middot; <a href="/demo">guided demo</a></footer>
+</body></html>"""
+
+
+def _docs_nav(current=None):
+    parts = []
+    for slug, filename in DOCS.items():
+        label = filename[:-3].replace("-", " ").title()
+        parts.append('<a href="/docs/%s"%s>%s</a>' % (slug, ' style="font-weight:600"' if slug == current else "", label))
+    return "".join(parts)
+
+
+def docs_page(request, name="api"):
+    """One reference document, rendered from the markdown kept in docs/."""
+    import markdown
+    from django.http import Http404, HttpResponse
+
+    filename = DOCS.get(name)
+    if not filename:
+        raise Http404("no document by that name")
+    path = ROOT / "docs" / filename
+    if not path.exists():
+        raise Http404("the document is not in this deployment")
+    body = markdown.markdown(
+        path.read_text(encoding="utf-8"),
+        extensions=["tables", "fenced_code", "sane_lists"],
+    )
+    html = (_DOCS_SHELL.replace("__TITLE__", filename[:-3])
+            .replace("__NAV__", _docs_nav(name))
+            .replace("__BODY__", body))
+    return HttpResponse(html)
+
+
+def docs_index(request):
+    """The list of documents, each a live URL."""
+    from django.http import HttpResponse
+
+    items = "".join(
+        '<li><a href="/docs/%s">%s</a></li>' % (slug, filename)
+        for slug, filename in DOCS.items()
+    )
+    body = ("<h1>Documentation</h1><p>The reference for this service, served by this deployment: "
+            "architecture, decisions, the API reference, how to run it, and what is known to be missing.</p>"
+            "<ul>%s</ul>" % items)
+    html = _DOCS_SHELL.replace("__TITLE__", "Documentation").replace("__NAV__", _docs_nav()).replace("__BODY__", body)
+    return HttpResponse(html)
 
 
 class AuditListView(APIView):

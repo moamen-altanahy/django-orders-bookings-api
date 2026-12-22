@@ -35,6 +35,14 @@ Base URL: the deployment host. Local: `python manage.py runserver` on `http://12
 | GET | `/demo` | The guided demo: no login, every button calls a real endpoint of this deployment. |
 | GET | `/demo/video` | The walkthrough recording, served by this deployment as `video/mp4`. |
 
+## Reference documents, served live
+
+| Method | Path | What it does |
+| --- | --- | --- |
+| GET | `/docs` | The list of reference documents, each one a live URL on this deployment. |
+| GET | `/docs/` | The same list with the trailing slash. |
+| GET | `/docs/{name}` | One document rendered from `docs/` in the repository: `api`, `architecture`, `decisions`, `runbook`, `standard`, `case-study`, `known-gaps`. |
+
 ## Authentication
 
 | Method | Path | Who | What it does |

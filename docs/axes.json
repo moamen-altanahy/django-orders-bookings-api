@@ -2,27 +2,27 @@
   "security": {
     "status": "verified",
     "value": "a customer sees only their own orders (a test reads another customer's order and expects a refusal), every create, update, status change and delete writes an audit row with actor, record, request id and IP, the log is readable by an admin only, and login and register are throttled per IP",
-    "evidence": "https://github.com/moamen-altanahy/django-orders-bookings-api/actions/runs/50333025492"
+    "evidence": "https://django-orders-bookings-api.vercel.app/api/demo/refuse/"
   },
   "monitoring": {
     "status": "verified",
     "value": "health with a database check, JSON logs, and a restore drill that dumps, restores and compares row counts table by table",
-    "evidence": "https://github.com/moamen-altanahy/django-orders-bookings-api/actions/runs/50299401533"
+    "evidence": "https://django-orders-bookings-api.vercel.app/api/health"
   },
   "docs": {
     "status": "verified",
-    "value": "architecture, decisions, runbook, the standard",
-    "evidence": "https://github.com/moamen-altanahy/django-orders-bookings-api/tree/main/docs"
+    "value": "architecture, decisions, runbook, the standard and a written API reference for every route, all served by this deployment at /docs",
+    "evidence": "https://django-orders-bookings-api.vercel.app/docs/api"
   },
   "seed_data": {
     "status": "verified",
     "value": "python manage.py seed_demo loads customers, orders across every status, a cancelled one, a delivered-but-unpaid one and a stale booking, idempotently",
-    "evidence": "https://github.com/moamen-altanahy/django-orders-bookings-api/blob/main/orders/management/commands/seed_demo.py"
+    "evidence": "https://django-orders-bookings-api.vercel.app/api/demo/sample/"
   },
   "real_data": {
     "status": "verified",
     "value": "PostgreSQL behind the API: every number on this page is fetched from it, and no data file sits inside the page",
-    "evidence": "https://github.com/moamen-altanahy/django-orders-bookings-api/blob/main/config/settings.py"
+    "evidence": "https://django-orders-bookings-api.vercel.app/api/status/"
   },
   "demo_video": {
     "status": "verified",
