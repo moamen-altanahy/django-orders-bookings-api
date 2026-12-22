@@ -19,6 +19,76 @@ Base URL: the deployment host. Local: `python manage.py runserver` on `http://12
 - **Trailing slashes**: routes are defined with them. `/api/health` is also answered without one, on
   purpose, because uptime checks usually ask for it that way.
 
+## A worked example, against the deployed URL
+
+Every request and every response below was copied from the running deployment on 22 December 2026.
+Nothing here is illustrative: if it stops matching, the service changed and this page is wrong.
+
+**1. Create an account.** `POST https://django-orders-bookings-api.vercel.app/api/auth/register/`
+
+```json
+{"username": "customer.doc", "email": "doc@example.com", "password": "at-least-8-characters",
+ "first_name": "Doc", "last_name": "Example"}
+```
+
+`201`, and the answer carries the account and a token pair (the tokens are cut short here):
+
+```json
+{"user": {"id": 16, "username": "customer.doc", "email": "doc@example.com", "role": "customer",
+          "is_active": true, "date_joined": "2026-12-22T12:04:49.129534+02:00"},
+ "access": "eyJhbGciOiJIUzI1NiIs...", "refresh": "eyJhbGciOiJIUzI1NiIs..."}
+```
+
+A public registration is always a `customer`: the role field is read-only, so nobody can register
+themselves an admin.
+
+**2. Create an order.** `POST /api/orders/` with `Authorization: Bearer <access>`
+
+```json
+{"title": "Boiler service, flat 3", "notes": "morning visit", "scheduled_at": null}
+```
+
+`201`, `X-Request-Id: 51c05e11ec094641b302c1c99ab02b5b`:
+
+```json
+{"id": 27, "customer": 16, "customer_username": "customer.doc2", "title": "Boiler service, flat 3",
+ "notes": "morning visit", "scheduled_at": null, "status": "pending",
+ "created_at": "2026-12-22T12:04:50.593509+02:00", "updated_at": "2026-12-22T12:04:50.593526+02:00"}
+```
+
+`customer` and `status` are set by the service, not by the body: the customer is the caller, and a new
+order starts as `pending`.
+
+**3. Read it back.** `GET /api/orders/27/` answers `200` with that same body, so the row a client just
+wrote is the row it reads.
+
+**4. List with a filter.** `GET /api/orders/?status=pending&search=boiler` answers `200`:
+
+```json
+{"count": 1, "next": null, "previous": null,
+ "results": [{"id": 27, "title": "Boiler service, flat 3", "status": "pending", "...": "..."}]}
+```
+
+## What a refusal looks like
+
+The same deployment, the same day. Every answer carries `X-Request-Id`, and where the body has a
+`request_id` it is the same id, so a client can quote one value and the log line can be found.
+
+| Case | Request | Answer |
+| --- | --- | --- |
+| No token | `GET /api/orders/` | `401` `{"detail":"لم يتم تزويد بيانات الدخول."}` |
+| Wrong role | `GET /api/demo/refuse/` | `403` `{"status":403,"error":"forbidden","message":"the user list needs an admin role; an anonymous visitor is refused here exactly as in the real app","request_id":"ac9ccb76…"}` |
+| Unknown filter value | `GET /api/orders/?status=typo` | `400` `{"status":"Unknown status. Allowed: pending, confirmed, in_progress, completed, cancelled."}` |
+| Invalid body | `POST /api/demo/write/` with `{}` | `422` `{"status":422,"error":"validation_error","fields":{"note":"required when no amount is given"},"request_id":"05b5ff50…"}` |
+| Over the limit | `POST /api/demo/limited/` four times in a minute | `429` `{"status":429,"error":"rate_limited","limit":3,"window_seconds":60,"retry_after_seconds":60}` with `Retry-After: 60` |
+
+## How this page stays true
+
+`tests/test_api_reference.py` walks the live URL resolver in both directions: a route the service
+answers but this page does not list fails the suite, and a route this page lists that the resolver no
+longer answers fails it too. The worked example above is not machine-checked, so it carries the date
+it was copied; the route tables are checked on every run.
+
 ## Public
 
 | Method | Path | What it does |

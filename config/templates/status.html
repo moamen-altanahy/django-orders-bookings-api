@@ -111,9 +111,20 @@ fetch('/api/status/').then(function(r){return r.json();}).then(function(payload)
       doc.reason || 'the four documents live in docs/',
       doc.evidence?{href:doc.evidence,text:doc.evidence}:{text:'pending'}, doc.status==='verified'));
   var seed = ax.seed_data || {};
-  box.appendChild(section(8,'Realistic seed data, error cases and limits a visitor can try', seed.value || 'seeded, edge cases pending',
+  var seedSection = section(8,'Realistic seed data, error cases and limits a visitor can try', seed.value || 'seeded, edge cases pending',
       seed.reason || 'empty states, invalid input, permission denied and a large dataset',
-      seed.evidence?{href:seed.evidence,text:seed.evidence}:{text:'pending'}, seed.status==='verified'));
+      seed.evidence?{href:seed.evidence,text:seed.evidence}:{text:'pending'}, seed.status==='verified');
+  box.appendChild(seedSection);
+  // the count is read from the endpoint when the page loads, so a number in this section can never
+  // drift from the rows that are actually there
+  if(seed.sample){
+    fetch(seed.sample).then(function(r){return r.json();}).then(function(d){
+      if(d && d.total!=null){
+        var val = seedSection.querySelector ? seedSection.querySelector('.val') : null;
+        if(val) val.textContent = (seed.value || '') + ' The sample endpoint answers ' + d.total + ' orders right now.';
+      }
+    }).catch(function(){});
+  }
   var vid = ax.demo_video || {};
   (function(){
     function row(ok, label){

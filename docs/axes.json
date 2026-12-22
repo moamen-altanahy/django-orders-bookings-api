@@ -16,8 +16,9 @@
   },
   "seed_data": {
     "status": "verified",
-    "value": "python manage.py seed_demo loads customers and orders across every status, a cancelled one, a delivered-but-unpaid one and a stale booking, idempotently; the live deployment answers /api/demo/sample with 8 orders across 4 demo customers - 7 seeded through the app's own API on 22 December and 1 created while proving the order write works after the audit-table repair - and the register also holds 2 rows left by demo-limits calls made while testing, which the rollback fix stops from happening again",
-    "evidence": "https://django-orders-bookings-api.vercel.app/api/demo/sample/"
+    "value": "python manage.py seed_demo loads customers and orders across every status, a cancelled one, a delivered-but-unpaid one and a stale booking, idempotently; the live deployment answers /api/demo/sample with the seeded demo orders, and the count on this page is read from that endpoint at load rather than typed. The register also holds rows left by demo-limits calls made while testing the fix, which the rollback now prevents.",
+    "evidence": "https://django-orders-bookings-api.vercel.app/api/demo/sample/",
+    "sample": "https://django-orders-bookings-api.vercel.app/api/demo/sample/"
   },
   "real_data": {
     "status": "verified",
