@@ -95,9 +95,16 @@ fetch('/api/status/').then(function(r){return r.json();}).then(function(payload)
   box.appendChild(section(4,'Security: permissions, rate limits, vulnerability protection, audit log', sec.value || 'rate limits, security headers, request ids',
       sec.reason || 'per-route limits, headers on every response, and an audit row for each write',
       sec.evidence?{href:sec.evidence,text:'the code that enforces it'}:{text:'pending'}, sec.status==='verified'));
-  box.appendChild(section(5,'Performance: indexes, cache, measured response time, load test', (l.p95Ms!=null? 'p95 '+l.p95Ms+' ms':'not measured yet'),
-      l.p95Ms!=null ? (l.requests||0)+' requests at concurrency '+(l.concurrency||0)+', '+(l.errors||0)+' errors' : 'the load test has not run yet',
-      run, l.p95Ms!=null));
+  var perf = s.perf || {}, srv = perf.server || {};
+  var perfBits = [];
+  if(srv.p95Ms!=null) perfBits.push('p95 '+srv.p95Ms+' ms and p50 '+srv.p50Ms+' ms over '+srv.requests+' requests the server timed itself');
+  else if(l.p95Ms!=null) perfBits.push('p95 '+l.p95Ms+' ms from the CI load test');
+  var perfWhy = [];
+  if(l.p95Ms!=null) perfWhy.push((l.requests||0)+' requests at concurrency '+(l.concurrency||0)+', '+(l.errors||0)+' errors in the CI load test');
+  if(!perfWhy.length) perfWhy.push('the load test has not run yet');
+  box.appendChild(section(5,'Performance: indexes, cache, measured response time, load test',
+      perfBits.length? perfBits.join(' · ') : 'not measured yet',
+      perfWhy.join(' · '), run, srv.p95Ms!=null || l.p95Ms!=null));
   var mon = ax.monitoring || {};
   var dr = ci.drill || null;
   var monValue = dr ? ('a restore drill restored '+dr.tablesMatched+' of '+dr.tablesCompared+' tables with identical row counts')

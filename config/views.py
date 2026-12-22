@@ -14,6 +14,12 @@ from django.http import JsonResponse
 ROOT = Path(__file__).resolve().parent.parent
 
 
+def _perf_report():
+    from config.perf import report
+
+    return report()
+
+
 def _db_ok():
     try:
         with connection.cursor() as cur:
@@ -205,6 +211,9 @@ def status_data(request):
             # what has been verified, with a link to the evidence for each of the nine items: the
             # status page reads this, so an item without an entry here shows as pending, never as done
             "axes": _read_json("docs/axes.json", {}),
+            # measured in this process, so the p50 and p95 do not depend on a client outside the
+            # deployment
+            "perf": {"server": _perf_report()},
             "whatsNew": _read_json("docs/whats-new.json", {}).get("items", [])[:12],
         },
         json_dumps_params={"ensure_ascii": False},
