@@ -5,6 +5,7 @@ It creates no order, no booking and no notification. The only row it writes is a
 """
 from __future__ import annotations
 
+import json
 import time
 import uuid
 from collections import defaultdict, deque
@@ -45,12 +46,29 @@ def refuse(request):
     )
 
 
+def _body(request) -> dict:
+    """The posted fields, whether the caller sent a form or JSON.
+
+    The demo page posts JSON, and reading only request.POST meant the write button answered
+    "note: required" no matter what it sent: a button that never worked and said the visitor's
+    input was wrong.
+    """
+    if (request.content_type or "").startswith("application/json") and request.body:
+        try:
+            payload = json.loads(request.body.decode("utf-8"))
+            return payload if isinstance(payload, dict) else {}
+        except (ValueError, UnicodeDecodeError):
+            return {}
+    return request.POST.dict()
+
+
 @csrf_exempt
 def write(request):
     """One audit row, tagged demo. Nothing else is written."""
     rid = getattr(request, "request_id", "") or request.META.get("HTTP_X_REQUEST_ID", "")
-    note = (request.POST.get("note") or "").strip()
-    amount = request.POST.get("amount")
+    body = _body(request)
+    note = (body.get("note") or "").strip()
+    amount = body.get("amount")
     if not note and amount is None:
         return JsonResponse(
             {"status": 422, "error": "validation_error", "fields": {"note": "required when no amount is given"}, "request_id": rid},
@@ -78,6 +96,7 @@ def audit(request):
     return JsonResponse({"count": len(rows), "rows": rows}, json_dumps_params={"ensure_ascii": False, "default": str})
 
 
+@csrf_exempt
 def limited(request):
     key = _client(request)
     now = time.time()
@@ -122,6 +141,10 @@ def limits(request):
         status, payload = _validate_write(note, amount)
         cases.append({"case": name, "status": status, "message": payload.get("fields") or "accepted"})
     duplicate = {"case": "a duplicate key", "status": 201, "message": "the database accepted a duplicate, which it must not"}
+
+    class _Demonstration(Exception):
+        """Raised inside the atomic block so the demonstration leaves no row behind."""
+
     try:
         from django.db import IntegrityError, transaction
 
@@ -129,10 +152,15 @@ def limits(request):
 
         with transaction.atomic():
             order = Order.objects.first()
-            if order is not None:
+            if order is None:
+                duplicate = {"case": "a duplicate key", "status": 200, "message": "no order to copy yet"}
+            else:
                 Order.objects.create(customer=order.customer, title=order.title)
-        if order is None:
-            duplicate = {"case": "a duplicate key", "status": 200, "message": "no order to copy yet"}
+            # this case is read by a visitor, not wanted by one: roll it back whether it succeeded
+            # or failed. Without the rollback every call to this endpoint added a real order.
+            raise _Demonstration()
+    except _Demonstration:
+        pass
     except IntegrityError as exc:
         duplicate = {"case": "a duplicate key", "status": 409, "message": str(exc)[:120]}
     except Exception as exc:  # noqa: BLE001
@@ -149,6 +177,7 @@ def empty(request):
     return JsonResponse({"status": 200, "rows": n, "note": "a filter that matches nothing: this is the empty state"})
 
 
+@csrf_exempt
 def rollback(request):
     """Two writes in one atomic block, the second deliberately invalid: the first must vanish."""
     from django.db import IntegrityError, transaction

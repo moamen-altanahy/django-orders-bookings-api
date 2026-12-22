@@ -46,8 +46,32 @@ def _ensure_table() -> None:
             )
 
 
+_ERROR_COLUMNS = (
+    ("message", "TEXT"),
+    ("stack", "TEXT"),
+    ("path", "TEXT"),
+    ("request_id", "TEXT"),
+    ("user_agent", "TEXT"),
+)
+
+
+def _add_missing_columns() -> None:
+    """The same repair as the audit log: an older table keeps its shape and the INSERT then fails."""
+    with connection.cursor() as cur:
+        if connection.vendor == "postgresql":
+            for name, sql_type in _ERROR_COLUMNS:
+                cur.execute("ALTER TABLE error_events ADD COLUMN IF NOT EXISTS %s %s" % (name, sql_type))
+            return
+        cur.execute("PRAGMA table_info(error_events)")
+        present = {row[1] for row in cur.fetchall()}
+        for name, sql_type in _ERROR_COLUMNS:
+            if name not in present:
+                cur.execute("ALTER TABLE error_events ADD COLUMN %s %s" % (name, sql_type))
+
+
 def record_error(message: str, stack: str = "", path: str = "", request_id: str = "", user_agent: str = "") -> None:
     _ensure_table()
+    _add_missing_columns()
     with connection.cursor() as cur:
         cur.execute(
             "INSERT INTO error_events (message, stack, path, request_id, user_agent) VALUES (%s,%s,%s,%s,%s)",

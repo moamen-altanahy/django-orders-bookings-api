@@ -51,3 +51,19 @@ def test_the_status_payload_carries_the_axes_the_page_reads():
         assert key in axes, "missing axis: %s" % key
         assert axes[key].get("status") == "verified"
         assert axes[key].get("evidence") or axes[key].get("url"), "axis %s has no evidence link" % key
+
+
+@pytest.mark.django_db
+def test_the_demo_buttons_are_not_refused_by_csrf():
+    """Every guided-demo POST is a button on /demo: a CSRF refusal is a button that looks broken.
+
+    Django refuses a POST without a token by default, and these routes are meant to be pressed by a
+    visitor who has no token and no account. The check runs with CSRF enforcement on, so a route that
+    loses its exemption fails here rather than in front of the visitor.
+    """
+    from django.test import Client as CsrfClient
+
+    client = CsrfClient(enforce_csrf_checks=True)
+    for path in ("/api/demo/write/", "/api/demo/limited/", "/api/demo/rollback/"):
+        response = client.post(path, data="{}", content_type="application/json")
+        assert response.status_code != 403, "%s refused the visitor with a CSRF failure" % path

@@ -93,3 +93,40 @@ Found by running the integration suite against the staging database, not by read
 - No Redis on the hosted copy, so notifications run inline (D-003).
 - Free Neon Postgres has no managed backup: the restore drill in CI plus a `pg_dump` is the story.
 - Demo admin and staff accounts are disabled on the live deployment.
+
+
+## Security
+
+What is enforced, where it lives, and the live URL that answers for each. The demo routes need no
+account, so every claim below can be checked from a browser or `curl`.
+
+**Authentication and roles.** JWT access tokens (`config/settings.py`, `accounts/`), with three roles:
+`customer`, `staff`, `admin`. A customer reads only their own orders and notifications; the object
+lookups filter by owner, and `tests/test_auth.py` reads another customer's order and expects a
+refusal. Admin-only routes carry `IsAdminRole` (`accounts/permissions.py`), and the audit log is one
+of them.
+
+**Rate limits.** DRF throttles per user, per address when anonymous: the write routes carry a tighter
+budget than the reads. Over the budget the answer is `429` with `Retry-After`. The limits this
+deployment is actually running with are readable at
+`GET https://django-orders-bookings-api.vercel.app/api/demo/limits/`, and
+`POST /api/demo/limited/` spends the demo budget so the `429` is visible.
+
+**A refusal looks like a refusal.** `GET https://django-orders-bookings-api.vercel.app/api/demo/refuse/`
+answers `403` with the same shape the user list gives an anonymous caller, and every response carries
+`X-Request-Id` so the refusal can be matched to a log line.
+
+**Validation errors name the field, with the request id.** A malformed write answers `422` with the
+field and the reason, and the same `X-Request-Id` that is in the log:
+`POST /api/demo/write/` with an empty body.
+
+**The audit log is a table, admin-only.** Every create, update, status change and delete writes a row
+with actor, record, request id and IP (`config/audit.py`); `GET /api/audit/` lists them newest first
+for an admin and refuses everyone else. There is no route that edits or deletes a row.
+
+**Headers on every response.** `content-security-policy` (`frame-ancestors 'none'`),
+`strict-transport-security`, `x-content-type-options: nosniff`, `x-frame-options: DENY`,
+`cross-origin-opener-policy: same-origin`, `referrer-policy: same-origin`, and `X-Request-Id`.
+
+**Demo writes roll back.** `POST /api/demo/rollback/` opens a transaction, writes, rolls back and
+reads back to prove the row is gone, so the write path can be watched without leaving anything behind.

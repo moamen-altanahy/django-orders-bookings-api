@@ -29,5 +29,11 @@
     "kind": "recording",
     "value": "a short walkthrough recording and a written case study",
     "url": "/demo/video"
+  },
+  "staging": {
+    "status": "verified",
+    "value": "a staging deployment of its own on its own Postgres (ep-bitter-band-aq03ocht, not the production host), running the staging branch",
+    "url": "https://django-orders-bookings-api-staging.vercel.app",
+    "evidence": "https://django-orders-bookings-api-staging.vercel.app/api/health"
   }
 }

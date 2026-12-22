@@ -14,6 +14,32 @@ import json
 from django.db import connection
 
 
+# A table created by an earlier revision keeps its old shape: CREATE TABLE IF NOT EXISTS does nothing
+# to an existing table, and the INSERT then fails on a column that is not there. That is what broke
+# every write on the deployed app, so the repair is explicit: add whatever column is missing.
+_AUDIT_COLUMNS = (
+    ("actor", "TEXT"),
+    ("entity", "TEXT"),
+    ("action", "TEXT"),
+    ("entity_id", "TEXT"),
+    ("request_id", "TEXT"),
+    ("ip", "TEXT"),
+    ("detail", "TEXT"),
+)
+
+
+def _add_missing_columns(cur) -> None:
+    if connection.vendor == "postgresql":
+        for name, sql_type in _AUDIT_COLUMNS:
+            cur.execute("ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS %s %s" % (name, sql_type))
+        return
+    cur.execute("PRAGMA table_info(audit_log)")
+    present = {row[1] for row in cur.fetchall()}
+    for name, sql_type in _AUDIT_COLUMNS:
+        if name not in present:
+            cur.execute("ALTER TABLE audit_log ADD COLUMN %s %s" % (name, sql_type))
+
+
 def _ensure_table() -> None:
     with connection.cursor() as cur:
         if connection.vendor == "postgresql":
@@ -48,6 +74,7 @@ def _ensure_table() -> None:
                 )
                 """
             )
+        _add_missing_columns(cur)
 
 
 def client_ip(request) -> str:
