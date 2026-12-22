@@ -53,11 +53,20 @@ def test_an_audit_table_from_an_older_revision_is_repaired():
     """A table with the wrong columns must not take the write down with it."""
     from config.audit import write_audit_row
 
+    # the older shape, in the dialect this run is using: CI runs on Postgres, the local suite on
+    # SQLite, and a test that only knows one of them fails in the other for the wrong reason
+    older_shape = {
+        "sqlite": ("CREATE TABLE audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, ts TIMESTAMP,"
+                   " actor TEXT, action TEXT)"),
+        "postgresql": ("CREATE TABLE audit_log (id BIGSERIAL PRIMARY KEY, ts TIMESTAMP WITH TIME ZONE,"
+                       " actor TEXT, action TEXT)"),
+    }.get(connection.vendor)
+    if older_shape is None:
+        pytest.skip("no older-shape fixture for %s" % connection.vendor)
+
     with connection.cursor() as cur:
         cur.execute("DROP TABLE IF EXISTS audit_log")
-        cur.execute(
-            "CREATE TABLE audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, ts TIMESTAMP, actor TEXT, action TEXT)"
-        )
+        cur.execute(older_shape)
 
     write_audit_row(actor="someone", entity="order", action="create", entity_id="1", request_id="r1", ip="127.0.0.1")
 
