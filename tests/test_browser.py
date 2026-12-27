@@ -41,13 +41,18 @@ def test_the_page_renders_its_heading(page):
 
 def test_the_status_strip_is_filled_by_the_page(page):
     page.goto("/", wait_until="domcontentloaded")
-    # The page carries a placeholder until its own fetch to the status endpoint answers.
-    page.wait_for_function(
-        "() => { const el = document.querySelector('#testcount');"
-        " return el && el.textContent.trim().length > 0 && !/—|-/.test(el.textContent.trim()); }",
-        timeout=20000,
-    )
-    assert page.locator("#testcount").inner_text().strip() != ""
+    page.wait_for_selector("#testcount", state="visible", timeout=20000)
+    # The strip starts as the bare word "tests" and the page's own fetch replaces it with a count.
+    # Poll for a digit rather than matching inside a JavaScript expression, so the check reads the
+    # same text a person sees.
+    value = ""
+    for _ in range(100):
+        value = page.locator("#testcount").inner_text()
+        if any(ch.isdigit() for ch in value):
+            break
+        page.wait_for_timeout(250)
+    assert any(ch.isdigit() for ch in value), f"the test count stayed at {value!r}"
+    assert page.locator("#status").inner_text().strip() != ""
 
 
 def test_the_health_endpoint_answers_for_the_browser(page):
