@@ -19,6 +19,10 @@
   .status.down { background:#fef3f2; color:#b42318; border-color:#fecdca; }
   nav a { display:inline-block; margin:0 14px 8px 0; color:var(--accent); text-decoration:none; font-weight:600; font-size:15px; }
   nav a:hover { text-decoration:underline; }
+  nav button { display:inline-block; margin:0 14px 8px 0; padding:0; border:0; background:none; cursor:pointer;
+    color:var(--accent); font:inherit; font-weight:600; font-size:15px; }
+  nav button:hover { text-decoration:underline; }
+  .ar[hidden] { display:none; }
   h2 { margin:32px 0 10px; font-size:19px; }
   ul { margin:0; padding-left:20px; color:var(--muted); }
   li { margin:0 0 10px; }
@@ -40,9 +44,10 @@
     <p class="eyebrow">Django REST Framework · PostgreSQL</p>
     <h1>Orders and Bookings API</h1>
     <p class="lead">A REST service for orders and bookings: accounts with roles, a fixed status flow for every order, a notification on every change, and a rate limit for each user.</p>
-    <p class="ar" lang="ar">خدمة REST للطلبات والحجوزات: حسابات بأدوار، ومسار حالات ثابت لكل طلب، وإشعار مع كل تغيير، وحد لعدد الطلبات لكل مستخدم.</p>
+    <p class="ar" lang="ar" id="arabic-lead" hidden>خدمة REST للطلبات والحجوزات: حسابات بأدوار، ومسار حالات ثابت لكل طلب، وإشعار مع كل تغيير، وحد لعدد الطلبات لكل مستخدم.</p>
     <p class="status" id="status">Checking the service…</p>
     <nav>
+      <button type="button" id="ar-toggle" lang="ar" aria-controls="arabic-lead" aria-expanded="false">العربية</button>
       <a href="https://github.com/moamen-altanahy/django-orders-bookings-api">Code on GitHub</a>
       <a href="/admin/">Admin</a>
       <a href="/api/">Service JSON</a>
@@ -148,5 +153,18 @@ wrap.addEventListener('click', function(e){ if (e.target === wrap) close(); });
 document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && wrap.getAttribute('data-open') === '1') close(); });
 (document.body || document.documentElement).appendChild(host);
 })();</script>
+<script>
+  // English is the page; the Arabic lead sits behind this switch rather than under every English line.
+  (function () {
+    var btn = document.getElementById('ar-toggle');
+    var lead = document.getElementById('arabic-lead');
+    if (!btn || !lead) return;
+    btn.addEventListener('click', function () {
+      var open = lead.hasAttribute('hidden');
+      if (open) lead.removeAttribute('hidden'); else lead.setAttribute('hidden', '');
+      btn.setAttribute('aria-expanded', String(open));
+    });
+  })();
+</script>
 </body>
 </html>
