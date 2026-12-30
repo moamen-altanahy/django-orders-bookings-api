@@ -8,7 +8,7 @@
 :root{--ink:#1f2a30;--muted:#52636d;--line:#dbe3e6;--ok:#0f766e;--bg:#f6f9f9}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,'Segoe UI',Arial,sans-serif;line-height:1.5}
-main{max-width:880px;margin:0 auto;padding:26px 18px 60px}
+main{max-width:880px;margin:0 auto;padding:26px 18px 60px;overflow-x:hidden}
 a{color:var(--ok)}
 h1{font-size:1.4rem;margin:0 0 2px}
 h1 span{display:block;font-size:1rem;color:var(--muted);font-weight:600}
@@ -18,13 +18,22 @@ h1 span{display:block;font-size:1rem;color:var(--muted);font-weight:600}
 .card p{color:var(--muted);font-size:.86rem;margin:0 0 10px}
 button{background:#0f766e;color:#fff;border:0;border-radius:9px;padding:8px 13px;font:600 13px system-ui;cursor:pointer}
 button:hover{opacity:.92}
-pre{background:#0f1c22;color:#d9e6ea;border-radius:10px;padding:12px;font-size:12.5px;overflow:auto;max-height:320px;margin:10px 0 0;white-space:pre-wrap}
+pre{background:#0f1c22;color:#d9e6ea;border-radius:10px;padding:12px;font-size:12.5px;overflow:auto;max-height:320px;margin:10px 0 0;white-space:pre-wrap;word-break:break-word}
+#sample-table td,#sample-table th{overflow-wrap:anywhere;word-break:break-word}
 </style>
 </head>
 <body>
 <main>
   <h1>Guided demo <span dir="rtl" lang="ar">عرض موجّه</span></h1>
   <p class="lead"><b>This is a guided demo of the production behaviours in this deployment, not a separate toy app.</b> Each button calls the real API of this deployment and shows you the raw answer. It creates no order, no booking and no notification: the only row it writes is an audit row tagged demo, so nothing a visitor does here can touch a real record.</p>
+
+  <div class="card"><h2>0. What this API actually serves</h2>
+    <p>The demo dataset is real rows in this deployment: ten orders placed by seeded demo customers. This table is fetched live from <code>/api/demo/sample/</code> when the page loads, read-only, with no session and no write of any kind.</p>
+    <table id="sample-table" style="width:100%;border-collapse:collapse;font-size:.85rem;margin:0 0 10px;table-layout:fixed">
+      <thead><tr><th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)">id</th><th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)">order</th><th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)">status</th><th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)">created</th></tr></thead>
+      <tbody id="sample-rows"><tr><td colspan="4" style="padding:8px;color:var(--muted)">loading…</td></tr></tbody>
+    </table>
+    <button onclick="loadSample()">Reload the sample</button><pre id="sample">—</pre></div>
 
   <div class="card"><h2>1. A refusal for an action your role does not allow</h2>
     <p>Calls the user-management route with no session. The server refuses, and the refusal carries the request id that ties it to the log.</p>
@@ -47,6 +56,20 @@ pre{background:#0f1c22;color:#d9e6ea;border-radius:10px;padding:12px;font-size:1
     <p><a href="/status">Open the status page</a> · <a href="/docs">API reference</a></p></div>
 </main>
 <script>
+async function loadSample(){
+  const res = await fetch('/api/demo/sample/');
+  const data = await res.json();
+  const rows = (data.rows || []).map(function(r){
+    return '<tr><td style="padding:6px 8px;border-bottom:1px solid #eef2f3">' + r.id +
+      '</td><td style="padding:6px 8px;border-bottom:1px solid #eef2f3">' + String(r.title || '').replace(/[<>&]/g, '') +
+      '</td><td style="padding:6px 8px;border-bottom:1px solid #eef2f3">' + r.status +
+      '</td><td style="padding:6px 8px;border-bottom:1px solid #eef2f3">' + String(r.created_at || '').slice(0, 16).replace('T', ' ') + '</td></tr>';
+  }).join('');
+  document.getElementById('sample-rows').innerHTML = rows || '<tr><td colspan="4" style="padding:8px;color:var(--muted)">no demo rows in this deployment</td></tr>';
+  document.getElementById('sample').textContent = JSON.stringify(data, null, 2);
+}
+document.addEventListener('DOMContentLoaded', function(){ loadSample().catch(function(){}); });
+
 async function call(method, url, body){
   const t0 = performance.now();
   const res = await fetch(url, {method, headers:{'content-type':'application/json'}, body: body? JSON.stringify(body): undefined});
