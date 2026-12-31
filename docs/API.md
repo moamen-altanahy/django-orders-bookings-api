@@ -104,6 +104,7 @@ it was copied; the route tables are checked on every run.
 | GET | `/status/` | The same page with the trailing slash. |
 | GET | `/demo` | The guided demo: no login, every button calls a real endpoint of this deployment. |
 | GET | `/demo/video` | The walkthrough recording, served by this deployment as `video/mp4`. |
+| `GET /dashboard` | The dashboard built from the star export: one self-contained HTML page, no CDN. |
 
 ## Reference documents, served live
 
