@@ -11,64 +11,113 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple
 main{max-width:880px;margin:0 auto;padding:26px 18px 60px;overflow-x:hidden}
 a{color:var(--ok)}
 h1{font-size:1.4rem;margin:0 0 2px}
-h1 span{display:block;font-size:1rem;color:var(--muted);font-weight:600}
 .lead{background:#fff8e8;border:1px solid #f0dfc2;border-radius:12px;padding:12px 14px;font-size:.9rem;margin:14px 0 18px}
 .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:0 0 12px}
 .card h2{font-size:.98rem;margin:0 0 4px}
 .card p{color:var(--muted);font-size:.86rem;margin:0 0 10px}
 button{background:#0f766e;color:#fff;border:0;border-radius:9px;padding:8px 13px;font:600 13px system-ui;cursor:pointer}
 button:hover{opacity:.92}
+#lang{background:transparent;color:var(--ok);border:1px solid var(--ok);padding:5px 11px;border-radius:999px;font-weight:600}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 pre{background:#0f1c22;color:#d9e6ea;border-radius:10px;padding:12px;font-size:12.5px;overflow:auto;max-height:320px;margin:10px 0 0;white-space:pre-wrap;word-break:break-word}
 #sample-table td,#sample-table th{overflow-wrap:anywhere;word-break:break-word}
 </style>
 </head>
 <body>
 <main>
-  <h1>Guided demo <span dir="rtl" lang="ar">عرض موجّه</span></h1>
-  <p class="lead"><b>This is a guided demo of the production behaviours in this deployment, not a separate toy app.</b> Each button calls the real API of this deployment and shows you the raw answer. It creates no order, no booking and no notification: the only row it writes is an audit row tagged demo, so nothing a visitor does here can touch a real record.</p>
+  <div class="top">
+    <h1 data-ar="عرض موجّه">Guided demo</h1>
+    <button id="lang" type="button" aria-label="Switch the interface language">العربية</button>
+  </div>
+  <p class="lead"><b data-ar="هذا عرض موجّه لسلوك النسخة المنشورة نفسها، وليس تطبيقاً منفصلاً.">This is a guided demo of the production behaviours in this deployment, not a separate toy app.</b> <span data-ar="كل زر ينادي واجهة البرمجة الحقيقية في هذه النسخة ويعرض لك الرد كما هو. لا ينشئ طلباً ولا حجزاً ولا إشعاراً: السطر الوحيد الذي يكتبه هو سطر مراجعة موسوم بالتجربة، فلا يمكن لزائر أن يمسّ سجلاً حقيقياً.">Each button calls the real API of this deployment and shows you the raw answer. It creates no order, no booking and no notification: the only row it writes is an audit row tagged demo, so nothing a visitor does here can touch a real record.</span></p>
 
-  <div class="card"><h2>0. What this API actually serves</h2>
-    <p>The demo dataset is real rows in this deployment: ten orders placed by seeded demo customers. This table is fetched live from <code>/api/demo/sample/</code> when the page loads, read-only, with no session and no write of any kind.</p>
-    <table id="sample-table" style="width:100%;border-collapse:collapse;font-size:.85rem;margin:0 0 10px;table-layout:fixed">
-      <thead><tr><th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)">id</th><th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)">order</th><th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)">status</th><th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)">created</th></tr></thead>
-      <tbody id="sample-rows"><tr><td colspan="4" style="padding:8px;color:var(--muted)">loading…</td></tr></tbody>
+  <div class="card"><h2 data-ar="٠. ما الذي تخدمه هذه الواجهة فعلاً">0. What this API actually serves</h2>
+    <p data-ar="بيانات العرض صفوف حقيقية في هذه النسخة: عشرة طلبات لعملاء تجريبيين. الجدول يُقرأ مباشرة من /api/demo/sample/ عند فتح الصفحة، للقراءة فقط، بلا جلسة وبلا أي كتابة.">The demo dataset is real rows in this deployment: ten orders placed by seeded demo customers. This table is fetched live from /api/demo/sample/ when the page loads, read-only, with no session and no write of any kind.</p>
+    <div style="overflow-x:auto;-webkit-overflow-scrolling:touch">
+    <table id="sample-table" style="width:100%;min-width:520px;border-collapse:collapse;font-size:.85rem;margin:0 0 10px">
+      <colgroup><col style="width:12%"><col style="width:46%"><col style="width:20%"><col style="width:22%"></colgroup>
+      <thead><tr><th data-ar="المعرّف" style="text-align:start;padding:6px 8px;border-bottom:1px solid var(--line)">id</th><th data-ar="الطلب" style="text-align:start;padding:6px 8px;border-bottom:1px solid var(--line)">order</th><th data-ar="الحالة" style="text-align:start;padding:6px 8px;border-bottom:1px solid var(--line)">status</th><th data-ar="تاريخ الإنشاء" style="text-align:start;padding:6px 8px;border-bottom:1px solid var(--line)">created</th></tr></thead>
+      <tbody id="sample-rows"><tr><td colspan="4" style="padding:8px;color:var(--muted)" data-ar="جارٍ التحميل…">loading…</td></tr></tbody>
     </table>
-    <button onclick="loadSample()">Reload the sample</button><pre id="sample">—</pre></div>
+    </div>
+    <p class="hint" data-ar="على الهاتف، مرّر الجدول جانبياً لترى بقية الأعمدة." style="font-size:.78rem;margin:0 0 10px">On a phone, scroll the table sideways to see the rest of the columns.</p>
+    <button onclick="loadSample()" data-ar="أعد تحميل العيّنة">Reload the sample</button><pre id="sample">—</pre></div>
 
-  <div class="card"><h2>1. A refusal for an action your role does not allow</h2>
-    <p>Calls the user-management route with no session. The server refuses, and the refusal carries the request id that ties it to the log.</p>
-    <button onclick="go('refuse')">Try a forbidden action</button><pre id="refuse">—</pre></div>
+  <div class="card"><h2 data-ar="١. رفض لعمل لا تسمح به صلاحيتك">1. A refusal for an action your role does not allow</h2>
+    <p data-ar="ينادي مسار إدارة المستخدمين بلا جلسة. الخادم يرفض، والرفض يحمل معرّف الطلب الذي يربطه بالسجل.">Calls the user-management route with no session. The server refuses, and the refusal carries the request id that ties it to the log.</p>
+    <button onclick="go('refuse')" data-ar="جرّب عملاً ممنوعاً">Try a forbidden action</button><pre id="refuse">—</pre></div>
 
-  <div class="card"><h2>2. A validation error</h2>
-    <p>Posts a login with a missing password. The server rejects it and names the field.</p>
-    <button onclick="go('invalid')">Submit invalid data</button><pre id="invalid">—</pre></div>
+  <div class="card"><h2 data-ar="٢. خطأ في التحقق">2. A validation error</h2>
+    <p data-ar="يرسل تسجيل دخول بلا كلمة مرور. الخادم يرفض ويسمّي الحقل.">Posts a login with a missing password. The server rejects it and names the field.</p>
+    <button onclick="go('invalid')" data-ar="أرسل بيانات غير صحيحة">Submit invalid data</button><pre id="invalid">—</pre></div>
 
-  <div class="card"><h2>3. The rate limiter answering</h2>
-    <p>Calls the login route until its own limit answers 429 with Retry-After. That is the tighter limit the login route keeps for itself.</p>
-    <button onclick="go('limit')">Exceed the login limit</button><pre id="limit">—</pre></div>
+  <div class="card"><h2 data-ar="٣. محدّد المعدّل يرد">3. The rate limiter answering</h2>
+    <p data-ar="ينادي مسار الدخول حتى يرد حدّه الخاص بالرمز 429 مع Retry-After. هذا هو الحد الأضيق الذي يحتفظ به مسار الدخول لنفسه.">Calls the login route until its own limit answers 429 with Retry-After. That is the tighter limit the login route keeps for itself.</p>
+    <button onclick="go('limit')" data-ar="تجاوز حد الدخول">Exceed the login limit</button><pre id="limit">—</pre></div>
 
-  <div class="card"><h2>4. The audit trail</h2>
-    <p>The service writes an audit row for each write. This demo writes one row tagged demo and reads it straight back, so you see the row the action created without any business record being touched.</p>
-    <button onclick="go('audit')">Read the activity log</button><pre id="audit">—</pre></div>
+  <div class="card"><h2 data-ar="٤. سجل المراجعة">4. The audit trail</h2>
+    <p data-ar="الخدمة تكتب سطر مراجعة لكل كتابة. هذا العرض يكتب سطراً موسوماً بالتجربة ويقرأه فوراً، فترى السطر الذي أنشأه العمل دون أن يُمسّ أي سجل تجاري.">The service writes an audit row for each write. This demo writes one row tagged demo and reads it straight back, so you see the row the action created without any business record being touched.</p>
+    <button onclick="go('audit')" data-ar="اقرأ سجل النشاط">Read the activity log</button><pre id="audit">—</pre></div>
 
-  <div class="card"><h2>5. Backup, restore and documentation evidence</h2>
-    <p>The restore drill and the documents live in the repository; the status page links them with the numbers they produced.</p>
-    <p><a href="/status">Open the status page</a> · <a href="/docs">API reference</a></p></div>
+  <div class="card"><h2 data-ar="٥. النسخ الاحتياطي والاستعادة وأدلة التوثيق">5. Backup, restore and documentation evidence</h2>
+    <p data-ar="تمرين الاستعادة والوثائق في المستودع؛ صفحة الحالة تربطها بالأرقام التي أنتجتها.">The restore drill and the documents live in the repository; the status page links them with the numbers they produced.</p>
+    <p><a href="/status" data-ar="افتح صفحة الحالة">Open the status page</a> · <a href="/docs" data-ar="مرجع الواجهة">API reference</a></p></div>
 </main>
 <script>
+/* The page opens in English. Arabic is one click away, in the page itself, and then the whole page
+   is Arabic: every line below carries its own Arabic in data-ar, and the switch swaps them. Values
+   the API returns are left exactly as the API wrote them, in either language. */
+var AR = {
+  loading: 'جارٍ التحميل…',
+  none: 'لا صفوف تجريبية في هذه النسخة',
+  id: 'المعرّف', order: 'الطلب', status: 'الحالة', created: 'تاريخ الإنشاء'
+};
+var EN = {
+  loading: 'loading…',
+  none: 'no demo rows in this deployment',
+  id: 'id', order: 'order', status: 'status', created: 'created'
+};
+function cookie(n){ var m = document.cookie.match(new RegExp('(?:^|; )' + n + '=([^;]*)')); return m ? decodeURIComponent(m[1]) : ''; }
+var LANG = (new URLSearchParams(location.search).get('lang') || cookie('erp_lang') || 'en').toLowerCase();
+if (LANG !== 'ar') LANG = 'en';
+function T(){ return LANG === 'ar' ? AR : EN; }
+function paint(){
+  document.documentElement.lang = LANG;
+  document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
+  var btn = document.getElementById('lang');
+  btn.textContent = LANG === 'ar' ? 'English' : 'العربية';
+  btn.setAttribute('aria-label', LANG === 'ar' ? 'Switch the interface to English' : 'Switch the interface to Arabic');
+  document.querySelectorAll('[data-ar]').forEach(function(el){
+    if (!el.hasAttribute('data-en')) el.setAttribute('data-en', el.textContent);
+    el.textContent = LANG === 'ar' ? el.getAttribute('data-ar') : el.getAttribute('data-en');
+  });
+  var cells = document.querySelectorAll('#sample-table thead th');
+  ['id','order','status','created'].forEach(function(k, i){ if (cells[i]) cells[i].textContent = T()[k]; });
+  var empty = document.querySelector('#sample-rows td[colspan]');
+  if (empty) empty.textContent = T().loading;
+}
+document.getElementById('lang').addEventListener('click', function(){
+  LANG = LANG === 'ar' ? 'en' : 'ar';
+  document.cookie = 'erp_lang=' + LANG + ';path=/;max-age=31536000;samesite=lax';
+  paint();
+});
+
 async function loadSample(){
   const res = await fetch('/api/demo/sample/');
   const data = await res.json();
+  /* A long note is cut to one line in the table, with the whole row still in the JSON below it, so
+     a phone gets a table it can read instead of ten-line rows. */
+  const clip = function(t){ t = String(t || '').replace(/[<>&]/g, ''); return t.length > 46 ? t.slice(0, 45) + '…' : t; };
   const rows = (data.rows || []).map(function(r){
     return '<tr><td style="padding:6px 8px;border-bottom:1px solid #eef2f3">' + r.id +
-      '</td><td style="padding:6px 8px;border-bottom:1px solid #eef2f3">' + String(r.title || '').replace(/[<>&]/g, '') +
+      '</td><td style="padding:6px 8px;border-bottom:1px solid #eef2f3" title="' + String(r.title || '').replace(/"/g, '') + '">' + clip(r.title) +
       '</td><td style="padding:6px 8px;border-bottom:1px solid #eef2f3">' + r.status +
       '</td><td style="padding:6px 8px;border-bottom:1px solid #eef2f3">' + String(r.created_at || '').slice(0, 16).replace('T', ' ') + '</td></tr>';
   }).join('');
-  document.getElementById('sample-rows').innerHTML = rows || '<tr><td colspan="4" style="padding:8px;color:var(--muted)">no demo rows in this deployment</td></tr>';
+  document.getElementById('sample-rows').innerHTML = rows || '<tr><td colspan="4" style="padding:8px;color:var(--muted)">' + T().none + '</td></tr>';
   document.getElementById('sample').textContent = JSON.stringify(data, null, 2);
 }
-document.addEventListener('DOMContentLoaded', function(){ loadSample().catch(function(){}); });
+document.addEventListener('DOMContentLoaded', function(){ paint(); loadSample().catch(function(){}); });
 
 async function call(method, url, body){
   const t0 = performance.now();

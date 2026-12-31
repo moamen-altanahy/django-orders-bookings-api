@@ -6,6 +6,7 @@ page leaves no script errors. It needs a running server (BASE_URL, default http:
 and is marked `browser` so the plain coverage run does not try to start one.
 """
 import os
+import re
 
 import pytest
 
@@ -72,3 +73,60 @@ def test_the_page_leaves_no_script_errors(page):
     page.goto("/", wait_until="domcontentloaded")
     page.wait_for_selector("h1", state="visible", timeout=20000)
     assert page.failures == [], "\n".join(page.failures)
+
+
+# --- the demo page's language ---------------------------------------------------------------
+# The owner's rule: the page opens in English, the Arabic button sits in the page itself, and
+# Arabic mode gives the whole page back. It used to carry both languages in one line.
+
+VISIBLE_ARABIC = """
+() => {
+  const out = [];
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let n;
+  while ((n = w.nextNode())) {
+    const t = n.nodeValue;
+    if (!t || !/[\\u0600-\\u06FF]/.test(t) || !t.trim()) continue;
+    const el = n.parentElement;
+    if (!el || el.closest('script,style')) continue;
+    const r = el.getBoundingClientRect();
+    const st = getComputedStyle(el);
+    if (r.width === 0 || r.height === 0 || st.visibility === 'hidden') continue;
+    out.push(t.trim());
+  }
+  return out;
+}
+"""
+
+ARABIC = re.compile(r"[\u0600-\u06FF]")
+
+
+def test_the_demo_page_carries_no_arabic_but_the_switch(page):
+    page.goto("/demo", wait_until="domcontentloaded")
+    page.wait_for_selector("#sample-table", state="visible", timeout=20000)
+    page.wait_for_timeout(1200)
+    left = [t for t in page.evaluate(VISIBLE_ARABIC) if "العربية" not in t]
+    assert left == [], f"Arabic left on the English demo page: {left}"
+    assert page.evaluate("() => document.documentElement.dir") == "ltr"
+
+
+def test_the_demo_switch_gives_the_whole_page_back_in_arabic(page):
+    page.goto("/demo?lang=ar", wait_until="domcontentloaded")
+    page.wait_for_selector("#sample-table", state="visible", timeout=20000)
+    page.wait_for_timeout(1200)
+    assert page.evaluate("() => document.documentElement.dir") == "rtl"
+    assert ARABIC.search(page.locator("h1").first.inner_text()), "the Arabic heading is gone"
+    assert page.locator("#lang").inner_text().strip() == "English"
+    assert len(ARABIC.findall(page.inner_text("main"))) > 100
+
+
+def test_the_demo_switch_moves_between_the_two_languages(page):
+    page.goto("/demo?lang=en", wait_until="domcontentloaded")
+    page.wait_for_selector("#lang", state="visible", timeout=20000)
+    assert page.locator("#lang").inner_text().strip() == "العربية"
+    page.click("#lang")
+    page.wait_for_timeout(600)
+    assert page.evaluate("() => document.documentElement.dir") == "rtl"
+    page.click("#lang")
+    page.wait_for_timeout(600)
+    assert page.evaluate("() => document.documentElement.dir") == "ltr"
