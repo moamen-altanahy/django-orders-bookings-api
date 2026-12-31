@@ -1,0 +1,75 @@
+{
+  "dim_accounts_user": {
+    "source_table": "accounts_user",
+    "rows": 6,
+    "columns": [
+      "id",
+      "password",
+      "last_login",
+      "is_superuser",
+      "username",
+      "first_name",
+      "last_name",
+      "email",
+      "is_staff",
+      "is_active",
+      "date_joined",
+      "role"
+    ]
+  },
+  "auth_group": {
+    "source_table": "auth_group",
+    "rows": 0,
+    "columns": [
+      "id",
+      "name"
+    ]
+  },
+  "auth_group_permissions": {
+    "source_table": "auth_group_permissions",
+    "rows": 0,
+    "columns": [
+      "id",
+      "group_id",
+      "permission_id"
+    ]
+  },
+  "auth_permission": {
+    "source_table": "auth_permission",
+    "rows": 32,
+    "columns": [
+      "id",
+      "content_type_id",
+      "codename",
+      "name"
+    ]
+  },
+  "django_admin_log": {
+    "source_table": "django_admin_log",
+    "rows": 0,
+    "columns": [
+      "id",
+      "object_id",
+      "object_repr",
+      "action_flag",
+      "change_message",
+      "content_type_id",
+      "user_id",
+      "action_time"
+    ]
+  },
+  "orders_order": {
+    "source_table": "orders_order",
+    "rows": 8,
+    "columns": [
+      "id",
+      "title",
+      "notes",
+      "scheduled_at",
+      "status",
+      "created_at",
+      "updated_at",
+      "customer_id"
+    ]
+  }
+}
