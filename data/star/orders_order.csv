@@ -1,0 +1,9 @@
+id,title,notes,scheduled_at,status,created_at,updated_at,customer_id
+1,"Wedding hall booking, 120 guests",seeded edge case,2026-11-20 15:48:43.181129,completed,2026-12-30 15:48:43.181771,2026-12-30 15:48:43.181778,3
+2,Weekly bakery delivery,,2026-12-24 15:48:43.181129,in_progress,2026-12-30 15:48:43.183098,2026-12-30 15:48:43.183106,4
+3,"Birthday cake, nut allergy on the order",,2026-12-27 15:48:43.181129,confirmed,2026-12-30 15:48:43.184106,2026-12-30 15:48:43.184112,5
+4,Catering quote for a school event,seeded edge case,2026-12-29 15:48:43.181129,pending,2026-12-30 15:48:43.185062,2026-12-30 15:48:43.185069,6
+5,"Table for two, cancelled by the customer",,2026-12-18 15:48:43.181129,cancelled,2026-12-30 15:48:43.185950,2026-12-30 15:48:43.185957,3
+6,"Delivered order, payment still outstanding",,2026-12-10 15:48:43.181129,completed,2026-12-30 15:48:43.186872,2026-12-30 15:48:43.186881,4
+7,Old booking nobody closed,seeded edge case,2026-09-01 15:48:43.181129,pending,2026-12-30 15:48:43.187786,2026-12-30 15:48:43.187793,5
+8,Order with a very long note xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx,,2026-12-28 15:48:43.181129,confirmed,2026-12-30 15:48:43.188685,2026-12-30 15:48:43.188692,6

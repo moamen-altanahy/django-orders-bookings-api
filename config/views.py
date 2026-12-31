@@ -9,7 +9,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 
 from accounts.permissions import IsAdminRole
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -28,6 +28,13 @@ def _db_ok():
         return True
     except Exception:
         return False
+
+
+def dashboard_page(request):
+    """The dashboard built from the star export: one self-contained file, no CDN."""
+    from pathlib import Path
+    path = Path(__file__).resolve().parent.parent / "dashboard" / "dashboard.html"
+    return HttpResponse(path.read_text(encoding="utf-8"))
 
 
 def index(request):

@@ -1,0 +1,7 @@
+id,password,last_login,is_superuser,username,first_name,last_name,email,is_staff,is_active,date_joined,role
+1,pbkdf2_sha256$1000000$GDhKWl76IXrdWn0JNPPVWl$M+QIRmJq4RTq0U6Y8/a2+doVOfVWj6HnSfh801MNQsI=,,0,staff.seed,Seed,Staff,staff.seed@example.com,0,1,2026-12-30 15:48:42.956225,staff
+2,,,0,staff.hoda,Hoda,Sami,hoda@example.com,0,1,2026-12-30 15:48:43.179156,staff
+3,,,0,customer.mona,Mona,Hassan,mona@example.com,0,1,2026-12-30 15:48:43.179751,customer
+4,,,0,customer.adel,Adel,Fathy,adel@example.com,0,1,2026-12-30 15:48:43.180200,customer
+5,,,0,customer.sara,Sara,Nabil,sara@example.com,0,1,2026-12-30 15:48:43.180621,customer
+6,,,0,customer.nobody,Nour,Kamal,,0,1,2026-12-30 15:48:43.180996,customer

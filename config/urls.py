@@ -2,8 +2,8 @@ from django.contrib import admin
 from django.urls import include, path
 
 from . import demo
-from .views import (AuditListView, api_root, demo_sample, demo_video, docs_index, docs_page, error_sink,
-                    errors_summary, health, index, status_data, status_json_flat, status_page)
+from .views import (AuditListView, api_root, dashboard_page, demo_sample, demo_video, docs_index, docs_page,
+                    error_sink, errors_summary, health, index, status_data, status_json_flat, status_page)
 
 urlpatterns = [
     path("", index),
@@ -21,6 +21,7 @@ urlpatterns = [
     path("docs/<slug:name>", docs_page),
     path("demo", demo.page),
     path("demo/video", demo_video),
+    path("dashboard", dashboard_page),
     path("api/demo/refuse/", demo.refuse),
     path("api/demo/write/", demo.write),
     path("api/demo/audit/", demo.audit),
