@@ -109,7 +109,8 @@ def build(spec):
         for r in fact:
             key = smap.get(r.get(slices_spec["col"]), r.get(slices_spec["col"], ""))
             agg[key] = agg.get(key, 0.0) + scaled(slices_spec.get("value", measure), val(r, slices_spec.get("value", measure)))
-        slices = [{"k": k, "v": v} for k, v in sorted(agg.items(), key=lambda kv: -kv[1])]
+        top = int(slices_spec.get("top", 8))
+        slices = [{"k": k, "v": v} for k, v in sorted(agg.items(), key=lambda kv: -kv[1])[:top]]
 
     table_spec = spec.get("table") or {}
     table = {"cols": [], "rows": []}
@@ -165,6 +166,7 @@ def build(spec):
         "bars_label": spec.get("bars_label", {}), "slices_label": spec.get("slices_label", {}),
         "series_label": spec.get("series_label", {}),
         "foot": spec["foot"],
+        "tr": spec.get("translations", {}),
         "counts": {"fact": len(fact), "dims": sorted(f[:-4] for f in os.listdir(STAR) if f.startswith("dim_"))},
     }
     return data
@@ -315,8 +317,9 @@ var COLOURS = ["#43c2a8","#eccf75","#f47c2d","#369b83","#e2725b","#8fb3ff","#c9a
 function ar(n){ return String(n).replace(/[0-9]/g, function(d){ return "٠١٢٣٤٥٦٧٨٩"[+d]; }); }
 function nf(v){
   var a = Math.abs(v), out;
-  if (a >= 1000) out = Math.round(v).toLocaleString("en");
-  else if (a >= 100) out = (Math.round(v * 10) / 10).toString();
+  if (Number.isInteger(v)) out = a >= 1000 ? v.toLocaleString("en") : String(v);
+  else if (a >= 1000) out = Math.round(v).toLocaleString("en");
+  else if (a >= 100) out = (Math.round(v * 100) / 100).toFixed(2);
   else out = (Math.round(v * 100) / 100).toString();
   return lang === "ar" ? ar(out) : out;
 }
@@ -331,6 +334,7 @@ function cell(v){
   return s;
 }
 function pick(o){ return (o && (o[lang] || o.en)) || ""; }
+function tv(s){ return (lang === "ar" && D.tr && D.tr[s]) ? D.tr[s] : s; }
 
 function kpis(){
   var box = document.getElementById("kpis"); box.innerHTML = "";
@@ -379,7 +383,7 @@ function slices(){
   D.slices.forEach(function(s, i){
     var row = document.createElement("div"); row.className = "slice";
     var dot = document.createElement("span"); dot.className = "dot"; dot.style.background = COLOURS[i % COLOURS.length];
-    var nm = document.createElement("span"); nm.textContent = s.k;
+    var nm = document.createElement("span"); nm.textContent = tv(s.k);
     var v = document.createElement("span"); v.className = "v"; v.textContent = nf(s.v) + " · " + Math.round(s.v / tot * 100) + "%";
     row.appendChild(dot); row.appendChild(nm); row.appendChild(v); box.appendChild(row);
   });
@@ -390,7 +394,7 @@ function bars(){
   var max = Math.max.apply(null, D.bars.map(function(b){ return b.v; })) || 1;
   D.bars.forEach(function(b, i){
     var row = document.createElement("div"); row.className = "bar";
-    var nm = document.createElement("span"); nm.className = "nm"; nm.textContent = b.k; nm.title = b.k;
+    var nm = document.createElement("span"); nm.className = "nm"; nm.textContent = tv(b.k); nm.title = b.k;
     var tr = document.createElement("span"); tr.className = "track";
     var fl = document.createElement("span"); fl.className = "fill";
     fl.style.background = "linear-gradient(90deg," + COLOURS[i % COLOURS.length] + ",rgba(255,255,255,.35))";
@@ -409,18 +413,18 @@ function table(){
   });
   D.table.rows.forEach(function(r, i){
     var tr = document.createElement("tr"); tr.style.animationDelay = (i * 40) + "ms";
-    r.forEach(function(c){ var td = document.createElement("td"); td.textContent = cell(c); tr.appendChild(td); });
+    r.forEach(function(c){ var td = document.createElement("td"); td.textContent = tv(cell(c)); tr.appendChild(td); });
     tb.appendChild(tr);
   });
 }
 
 function apply(){
   var two = document.getElementById("two"), one = document.getElementById("one");
-  if (!D.series.length) { document.getElementById("c-series").style.display = "none"; }
+  if (D.series.length < 2) { document.getElementById("c-series").style.display = "none"; }
   else { document.getElementById("c-series").style.display = ""; }
   if (!D.slices.length) { document.getElementById("c-slices").style.display = "none"; }
   else { document.getElementById("c-slices").style.display = ""; }
-  if (!D.series.length || !D.slices.length) { two.style.gridTemplateColumns = "1fr"; }
+  if (D.series.length < 2 || !D.slices.length) { two.style.gridTemplateColumns = "1fr"; }
   else { two.style.gridTemplateColumns = ""; }
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
