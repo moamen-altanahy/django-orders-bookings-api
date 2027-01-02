@@ -39,6 +39,19 @@ jobs:
           set -o pipefail
           python -m pytest -m integration -q 2>&1 | tee integration.log
           grep -q "passed" integration.log
+      - name: Typecheck and build the demo page's TypeScript
+        run: |
+          set -eo pipefail
+          cd ui
+          npm ci
+          npm run typecheck
+          npm run build
+          cd ..
+          if ! git diff --quiet -- ui/dist; then
+            echo "::error title=ui-dist::ui/dist does not match ui/src - run npm run build in ui/ and commit it"
+            git diff --stat -- ui/dist
+            exit 1
+          fi
       - name: Tests with coverage
         run: |
           coverage run -m pytest -q -m "not integration" --junitxml=junit.xml

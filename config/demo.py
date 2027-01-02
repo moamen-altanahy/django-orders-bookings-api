@@ -6,6 +6,7 @@ It creates no order, no booking and no notification. The only row it writes is a
 from __future__ import annotations
 
 import json
+from pathlib import Path
 import time
 import uuid
 from collections import defaultdict, deque
@@ -27,9 +28,18 @@ def _client(request) -> str:
     return request.META.get("REMOTE_ADDR", "unknown")
 
 
+DEMO_JS = Path(__file__).resolve().parents[1] / "ui" / "dist" / "demo.js"
+
+
 def page(request):
-    """The guided demo page: no login, every button calls a real endpoint of this deployment."""
-    return render(request, "demo.html")
+    """The guided demo page: no login, every button calls a real endpoint of this deployment.
+
+    The page's client script is TypeScript (ui/src/demo.ts), compiled to ui/dist/demo.js and inlined
+    here, so the browser runs the compiled file and nothing typed by hand. CI fails when the compiled
+    file and its source disagree, and this raises rather than serving a page with no script when the
+    build output is missing from the deploy bundle.
+    """
+    return render(request, "demo.html", {"demo_js": DEMO_JS.read_text(encoding="utf-8")})
 
 
 def refuse(request):

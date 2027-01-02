@@ -9,7 +9,8 @@
         "includeFiles": [
           "staticfiles/**",
           "templates/**",
-          "config/templates/**"
+          "config/templates/**",
+          "ui/dist/**"
         ]
       }
     }
