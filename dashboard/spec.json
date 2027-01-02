@@ -1,31 +1,130 @@
 {
   "slug": "django-orders-bookings-api",
-  "title": {"en": "Orders and bookings: the eight records the API holds", "ar": "الطلبات والحجوزات: التمان سجلات اللي الـAPI شايلها"},
-  "sub": {"en": "Every order in the API's own database, by status, by customer and by the day it is scheduled for. Eight records is what the database holds, so the page says eight and does not pad the charts.", "ar": "كل أوردر في داتابيز الـAPI نفسها، بالحالة وبالعميل وباليوم المحجوز. الداتابيز فيها تمان سجلات بس، فالصفحة بتقول تمان ومش بتحشي الرسومات."},
+  "title": {
+    "en": "Orders and bookings: the eight records the API holds",
+    "ar": "الطلبات والحجوزات: التمان سجلات اللي الـAPI شايلها"
+  },
+  "sub": {
+    "en": "Every order in the API's own database, by status, by customer and by the day it is scheduled for. Eight records is what the database holds, so the page says eight and does not pad the charts.",
+    "ar": "كل أوردر في داتابيز الـAPI نفسها، بالحالة وبالعميل وباليوم المحجوز. الداتابيز فيها تمان سجلات بس، فالصفحة بتقول تمان ومش بتحشي الرسومات."
+  },
   "fact": "orders_order.csv",
   "measure": "__count__",
-  "measure_label": {"en": "orders", "ar": "أوردر"},
+  "measure_label": {
+    "en": "orders",
+    "ar": "أوردر"
+  },
   "date_key": "scheduled_at",
   "series_by": "date",
-  "series_label": {"en": "orders by the day they are booked for", "ar": "الأوردرات باليوم المحجوز"},
-  "bars": {"dim": "customer_id", "value": "__count__", "top": 8, "join": {"file": "dim_accounts_user.csv", "on": "id", "label": "username"}},
-  "bars_label": {"en": "orders by customer", "ar": "الأوردرات بالعميل"},
-  "slices": {"col": "status", "value": "__count__"},
-  "slices_label": {"en": "orders by status", "ar": "الأوردرات بالحالة"},
-  "kpis": [
-    {"kind": "count", "of": "id", "label": {"en": "orders", "ar": "أوردر"}},
-    {"kind": "count", "of": "customer_id", "label": {"en": "customers", "ar": "عميل"}},
-    {"kind": "count", "of": "status", "label": {"en": "statuses in use", "ar": "حالة مستخدمة"}},
-    {"kind": "count", "of": "scheduled_at", "label": {"en": "booked days", "ar": "يوم محجوز"}}
-  ],
-  "table": {"cols": ["id", "title", "status", "scheduled_at", "customer_id"], "sort": "scheduled_at", "n": 8,
-            "joins": {"customer_id": {"file": "dim_accounts_user.csv", "on": "id", "label": "username"}}},
-  "labels": {
-    "id": {"en": "order", "ar": "الأوردر"},
-    "title": {"en": "what it is", "ar": "إيه هو"},
-    "status": {"en": "status", "ar": "الحالة"},
-    "scheduled_at": {"en": "booked for", "ar": "محجوز ليوم"},
-    "customer_id": {"en": "customer", "ar": "العميل"}
+  "series_label": {
+    "en": "orders by the day they are booked for",
+    "ar": "الأوردرات باليوم المحجوز"
   },
-  "foot": {"en": "", "ar": ""}
+  "bars": {
+    "dim": "customer_id",
+    "value": "__count__",
+    "top": 8,
+    "join": {
+      "file": "dim_accounts_user.csv",
+      "on": "id",
+      "label": "username"
+    }
+  },
+  "bars_label": {
+    "en": "orders by customer",
+    "ar": "الأوردرات بالعميل"
+  },
+  "slices": {
+    "col": "status",
+    "value": "__count__"
+  },
+  "slices_label": {
+    "en": "orders by status",
+    "ar": "الأوردرات بالحالة"
+  },
+  "kpis": [
+    {
+      "kind": "count",
+      "of": "id",
+      "label": {
+        "en": "orders",
+        "ar": "أوردر"
+      }
+    },
+    {
+      "kind": "count",
+      "of": "customer_id",
+      "label": {
+        "en": "customers",
+        "ar": "عميل"
+      }
+    },
+    {
+      "kind": "count",
+      "of": "status",
+      "label": {
+        "en": "statuses in use",
+        "ar": "حالة مستخدمة"
+      }
+    },
+    {
+      "kind": "count",
+      "of": "scheduled_at",
+      "label": {
+        "en": "booked days",
+        "ar": "يوم محجوز"
+      }
+    }
+  ],
+  "table": {
+    "cols": [
+      "id",
+      "title",
+      "status",
+      "scheduled_at",
+      "customer_id"
+    ],
+    "sort": "scheduled_at",
+    "n": 8,
+    "joins": {
+      "customer_id": {
+        "file": "dim_accounts_user.csv",
+        "on": "id",
+        "label": "username"
+      }
+    }
+  },
+  "labels": {
+    "id": {
+      "en": "order",
+      "ar": "الأوردر"
+    },
+    "title": {
+      "en": "what it is",
+      "ar": "إيه هو"
+    },
+    "status": {
+      "en": "status",
+      "ar": "الحالة"
+    },
+    "scheduled_at": {
+      "en": "booked for",
+      "ar": "محجوز ليوم"
+    },
+    "customer_id": {
+      "en": "customer",
+      "ar": "العميل"
+    }
+  },
+  "foot": {
+    "en": "",
+    "ar": ""
+  },
+  "translations": {
+    "pending": "قيد الانتظار",
+    "confirmed": "مؤكد",
+    "in_progress": "جاري التنفيذ",
+    "completed": "مكتمل",
+    "cancelled": "ملغي"
+  }
 }
