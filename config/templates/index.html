@@ -14,8 +14,7 @@
   .eyebrow { margin:0 0 8px; color:var(--accent); font-size:13px; letter-spacing:.08em; text-transform:uppercase; font-weight:600; }
   h1 { margin:0 0 12px; font-size:30px; line-height:1.2; letter-spacing:-.01em; }
   .lead { margin:0 0 12px; color:var(--muted); font-size:17px; }
-  .ar { margin:0 0 16px; color:var(--muted); font-size:16px; text-align:right; direction:rtl; }
-  .status { display:inline-block; margin:4px 0 18px; padding:6px 12px; border-radius:999px;
+    .status { display:inline-block; margin:4px 0 18px; padding:6px 12px; border-radius:999px;
     background:#ecfdf5; color:#065f46; font-size:14px; border:1px solid #a7f3d0; }
   .status.down { background:#fef3f2; color:#b42318; border-color:#fecdca; }
   nav a { display:inline-block; margin:0 14px 8px 0; color:var(--accent); text-decoration:none; font-weight:600; font-size:15px; }
@@ -23,7 +22,6 @@
   nav button { display:inline-block; margin:0 14px 8px 0; padding:0; border:0; background:none; cursor:pointer;
     color:var(--accent); font:inherit; font-weight:600; font-size:15px; }
   nav button:hover { text-decoration:underline; }
-  .ar[hidden] { display:none; }
   h2 { margin:32px 0 10px; font-size:19px; }
   ul { margin:0; padding-left:20px; color:var(--muted); }
   li { margin:0 0 10px; }
@@ -43,66 +41,78 @@
 <main>
   <header>
     <p class="eyebrow">Django REST Framework · PostgreSQL</p>
-    <h1>Orders and Bookings API</h1>
-    <p class="lead">A REST service for orders and bookings: accounts with roles, a fixed status flow for every order, a notification on every change, and a rate limit for each user.</p>
-    <p class="ar" lang="ar" id="arabic-lead" hidden>خدمة REST للطلبات والحجوزات: حسابات بأدوار، ومسار حالات ثابت لكل طلب، وإشعار مع كل تغيير، وحد لعدد الطلبات لكل مستخدم.</p>
-    <p class="status" id="status">Checking the service…</p>
+    <h1 data-ar="واجهة برمجية للطلبات والحجوزات">Orders and Bookings API</h1>
+    <p class="lead" data-ar="خدمة REST للطلبات والحجوزات: حسابات بأدوار، ومسار حالات ثابت لكل طلب، وإشعار مع كل تغيير، وحد لعدد الطلبات لكل مستخدم.">A REST service for orders and bookings: accounts with roles, a fixed status flow for every order, a notification on every change, and a rate limit for each user.</p>
+    <p class="status" id="status" data-ar="جارٍ فحص الخدمة…">Checking the service…</p>
     <nav>
-      <button type="button" id="ar-toggle" lang="ar" aria-controls="arabic-lead" aria-expanded="false">العربية</button>
-      <a href="https://github.com/moamen-altanahy/django-orders-bookings-api">Code on GitHub</a>
-      <a href="/admin/">Admin</a>
-      <a href="/api/">Service JSON</a>
+      <button type="button" id="lang" aria-label="Switch the interface language">العربية</button>
+      <a href="https://github.com/moamen-altanahy/django-orders-bookings-api" data-ar="الكود على GitHub">Code on GitHub</a>
+      <a href="/admin/" data-ar="لوحة الإدارة">Admin</a>
+      <a href="/api/" data-ar="بيانات الخدمة">Service JSON</a>
     </nav>
   </header>
 
   <section>
-    <h2>What it does</h2>
+    <h2 data-ar="ما الذي تقدمه">What it does</h2>
     <ul>
-      <li><strong>Roles.</strong> Customers register themselves, see only their own orders and can cancel one while it is pending. Staff see every order and move it along. Admins also edit orders, manage users and set roles.</li>
-      <li><strong>Status flow.</strong> pending to confirmed to in progress to completed, with cancellation from pending or confirmed. Any other transition answers 400.</li>
-      <li><strong>Notifications.</strong> Every status change writes a notification for the customer, sent through Celery when a broker is configured and inline otherwise.</li>
-      <li><strong>Rate limit.</strong> Each user has a request budget per minute; past it the API answers 429 with a <code>Retry-After</code> header.</li>
+      <li><strong data-ar="الأدوار.">Roles.</strong> <span data-ar="العملاء يسجّلون أنفسهم، ولا يرون إلا طلباتهم، ويلغون الطلب ما دام معلّقاً. فريق العمل يرى كل الطلبات ويحرّكها. المدير يعدّل الطلبات ويدير المستخدمين ويضبط الأدوار.">Customers register themselves, see only their own orders and can cancel one while it is pending. Staff see every order and move it along. Admins also edit orders, manage users and set roles.</span></li>
+      <li><strong data-ar="مسار الحالات.">Status flow.</strong> <span data-ar="معلّق ← مؤكد ← قيد التنفيذ ← مكتمل، مع الإلغاء من المعلّق أو المؤكد. أي انتقال آخر يرد بالرمز 400.">pending to confirmed to in progress to completed, with cancellation from pending or confirmed. Any other transition answers 400.</span></li>
+      <li><strong data-ar="الإشعارات.">Notifications.</strong> <span data-ar="كل تغيير في الحالة يكتب إشعاراً للعميل، يُرسل عبر Celery عند ضبط الوسيط، أو فوراً بدونه.">Every status change writes a notification for the customer, sent through Celery when a broker is configured and inline otherwise.</span></li>
+      <li><strong data-ar="حد المعدّل.">Rate limit.</strong> <span data-ar="لكل مستخدم ميزانية طلبات في الدقيقة؛ بعدها ترد الواجهة بالرمز 429 مع ترويسة Retry-After.">Each user has a request budget per minute; past it the API answers 429 with a <code>Retry-After</code> header.</span></li>
     </ul>
   </section>
 
   <section>
-    <h2>Endpoints</h2>
+    <h2 data-ar="المسارات">Endpoints</h2>
     <table>
-      <tr><th>Method</th><th>Path</th><th>Who</th></tr>
-      <tr><td>POST</td><td><code>/api/auth/register/</code></td><td>Anyone</td></tr>
-      <tr><td>POST</td><td><code>/api/auth/login/</code></td><td>Anyone</td></tr>
-      <tr><td>GET</td><td><code>/api/auth/me/</code></td><td>Signed in</td></tr>
-      <tr><td>GET / POST</td><td><code>/api/orders/</code></td><td>Signed in (own orders)</td></tr>
-      <tr><td>GET / PATCH / DELETE</td><td><code>/api/orders/{id}/</code></td><td>Owner or staff</td></tr>
-      <tr><td>POST</td><td><code>/api/orders/{id}/status/</code></td><td>Staff, admin</td></tr>
-      <tr><td>GET</td><td><code>/api/notifications/</code></td><td>Signed in</td></tr>
-      <tr><td>GET / PATCH</td><td><code>/api/users/</code></td><td>Admin</td></tr>
-      <tr><td>GET</td><td><code>/api/health/</code></td><td>Anyone</td></tr>
+      <tr><th data-ar="الطريقة">Method</th><th data-ar="المسار">Path</th><th data-ar="من">Who</th></tr>
+      <tr><td>POST</td><td><code>/api/auth/register/</code></td><td data-ar="الجميع">Anyone</td></tr>
+      <tr><td>POST</td><td><code>/api/auth/login/</code></td><td data-ar="الجميع">Anyone</td></tr>
+      <tr><td>GET</td><td><code>/api/auth/me/</code></td><td data-ar="مسجّل الدخول">Signed in</td></tr>
+      <tr><td>GET / POST</td><td><code>/api/orders/</code></td><td data-ar="مسجّل الدخول (طلباته)">Signed in (own orders)</td></tr>
+      <tr><td>GET / PATCH / DELETE</td><td><code>/api/orders/{id}/</code></td><td data-ar="المالك أو فريق العمل">Owner or staff</td></tr>
+      <tr><td>POST</td><td><code>/api/orders/{id}/status/</code></td><td data-ar="فريق العمل، المدير">Staff, admin</td></tr>
+      <tr><td>GET</td><td><code>/api/notifications/</code></td><td data-ar="مسجّل الدخول">Signed in</td></tr>
+      <tr><td>GET / PATCH</td><td><code>/api/users/</code></td><td data-ar="المدير">Admin</td></tr>
+      <tr><td>GET</td><td><code>/api/health/</code></td><td data-ar="الجميع">Anyone</td></tr>
     </table>
   </section>
 
   <section>
-    <h2>Calling it</h2>
+    <h2 data-ar="كيف تناديها">Calling it</h2>
     <pre>curl -s https://django-orders-bookings-api.vercel.app/api/auth/login/ \
   -H 'Content-Type: application/json' \
   -d '{"username": "&lt;account&gt;", "password": "&lt;password&gt;"}'
 
 curl -s https://django-orders-bookings-api.vercel.app/api/orders/ \
   -H "Authorization: Bearer $ACCESS"</pre>
-    <p class="note">Send the access token as <code>Authorization: Bearer &lt;access&gt;</code>. Starter accounts and the full reference are in the repository README.</p>
+    <p class="note"><span data-ar="أرسل رمز الوصول كـ">Send the access token as</span> <code>Authorization: Bearer &lt;access&gt;</code><span data-ar=". حسابات البداية والمرجع الكامل في ملف README بالمستودع.">. Starter accounts and the full reference are in the repository README.</span></p>
   </section>
 
-  <footer>Python, Django, PostgreSQL, Celery, Docker. The service runs on a hosted PostgreSQL database.</footer>
+  <footer data-ar="Python وDjango وPostgreSQL وCelery وDocker. الخدمة تعمل على قاعدة PostgreSQL مستضافة.">Python, Django, PostgreSQL, Celery, Docker. The service runs on a hosted PostgreSQL database.</footer>
 </main>
 <script>
+var HEALTH = { key: "checking" };
 fetch("/api/health/").then(function(r){return r.json();}).then(function(j){
-  var el=document.getElementById("status");
-  if(j.database){el.textContent="Service up · database connected";}
-  else{el.textContent="Service up · database unreachable";el.className="status down";}
+  HEALTH = j.database ? { key: "up" } : { key: "down_db" };
+  paintHealth();
 }).catch(function(){
-  var el=document.getElementById("status");
-  el.textContent="Service unreachable";el.className="status down";
+  HEALTH = { key: "unreachable" };
+  paintHealth();
 });
+function paintHealth(){
+  var el = document.getElementById("status");
+  if (!el) return;
+  var text = {
+    checking:    ["Checking the service…", "جارٍ فحص الخدمة…"],
+    up:          ["Service up · database connected", "الخدمة تعمل · قاعدة البيانات متصلة"],
+    down_db:     ["Service up · database unreachable", "الخدمة تعمل · قاعدة البيانات غير متصلة"],
+    unreachable: ["Service unreachable", "تعذّر الوصول إلى الخدمة"]
+  }[HEALTH.key] || ["", ""];
+  var arabic = (typeof LANG !== "undefined") && LANG === "ar";
+  el.textContent = text[arabic ? 1 : 0];
+  el.className = (HEALTH.key === "up" || HEALTH.key === "checking") ? "status" : "status down";
+}
 </script>
 <style id="upgrade-badge-pad">body{padding-bottom:56px}</style><script id="upgrade-badge">(function(){
 if (window.__upgradeBadgeLoaded) return; window.__upgradeBadgeLoaded = true;
@@ -155,17 +165,39 @@ document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && wrap
 (document.body || document.documentElement).appendChild(host);
 })();</script>
 <script>
-  // English is the page; the Arabic lead sits behind this switch rather than under every English line.
-  (function () {
-    var btn = document.getElementById('ar-toggle');
-    var lead = document.getElementById('arabic-lead');
-    if (!btn || !lead) return;
-    btn.addEventListener('click', function () {
-      var open = lead.hasAttribute('hidden');
-      if (open) lead.removeAttribute('hidden'); else lead.setAttribute('hidden', '');
-      btn.setAttribute('aria-expanded', String(open));
+/* The page opens in English. Arabic is one click away and then the whole page is Arabic: every
+   line carries its own Arabic in data-ar, and the switch swaps them. Values the API returns are
+   left exactly as the API wrote them, in either language. */
+(function () {
+  var LANG = "en";
+  try {
+    var fromUrl = new URLSearchParams(location.search).get("lang");
+    var saved = localStorage.getItem("orders_lang");
+    LANG = (fromUrl || saved) === "ar" ? "ar" : "en";
+  } catch (e) { LANG = "en"; }
+
+  function paint() {
+    document.documentElement.lang = LANG;
+    document.documentElement.dir = LANG === "ar" ? "rtl" : "ltr";
+    var btn = document.getElementById("lang");
+    btn.textContent = LANG === "ar" ? "English" : "العربية";
+    btn.setAttribute("aria-label", LANG === "ar" ? "Switch the interface to English" : "Switch the interface to Arabic");
+    document.querySelectorAll("[data-ar]").forEach(function (el) {
+      if (!el.hasAttribute("data-en")) el.setAttribute("data-en", el.textContent);
+      el.textContent = LANG === "ar" ? el.getAttribute("data-ar") : el.getAttribute("data-en");
     });
-  })();
+    document.title = LANG === "ar" ? "واجهة برمجية للطلبات والحجوزات" : "Orders and Bookings API";
+    if (typeof paintHealth === "function") paintHealth();
+  }
+
+  document.getElementById("lang").addEventListener("click", function () {
+    LANG = LANG === "ar" ? "en" : "ar";
+    try { localStorage.setItem("orders_lang", LANG); } catch (e) {}
+    paint();
+  });
+
+  paint();
+})();
 </script>
 </body>
 </html>
