@@ -1,0 +1,39 @@
+{
+  "generated": true,
+  "generatedAt": "2027-01-02T19:06:04.373704+00:00",
+  "commit": "2cae4355210823dcd1973847ff9a6dc6bbc3f374",
+  "branch": "main",
+  "runId": "53343620984",
+  "runUrl": "https://github.com/moamen-altanahy/django-orders-bookings-api/actions/runs/53343620984",
+  "tests": {
+    "unit": 127,
+    "integration": 4,
+    "e2e": 24,
+    "browser": 8,
+    "total": 163,
+    "passed": 163,
+    "failed": 0,
+    "failedNames": [],
+    "failedNamesTotal": 0
+  },
+  "drill": {
+    "ok": true,
+    "dumpBytes": 34566,
+    "tablesCompared": 14,
+    "tablesMatched": 14
+  },
+  "coverage": {
+    "statements": 91.5,
+    "branches": 91.5,
+    "functions": 91.5,
+    "lines": 91.5
+  },
+  "load": {
+    "p95Ms": 57.9,
+    "p50Ms": 42.1,
+    "requests": 300,
+    "concurrency": 15,
+    "errors": 0
+  },
+  "whatsNew": []
+}
