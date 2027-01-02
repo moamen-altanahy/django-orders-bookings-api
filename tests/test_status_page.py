@@ -103,3 +103,26 @@ def test_a_p95_from_five_requests_is_not_published_as_the_apps_own(client):
     assert "p50 36.3" not in section, "a percentile from five requests is not published: " + section
     assert "answered 5 requests" in section, section
     assert "once it has answered 30" in section, section
+
+def test_a_pending_section_never_sits_under_a_passing_badge(client):
+    """The badge is the page's claim about all nine rows, so a row without evidence must move it."""
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed here; CI runs this")
+
+    import json
+
+    payload = json.loads(client.get("/api/status/").text)
+    axes = dict(payload.get("axes") or {})
+    axes.pop("monitoring", None)          # one row loses its evidence, everything else stays green
+    payload["axes"] = axes
+    work = Path(tempfile.mkdtemp(prefix="status-pending-"))
+    page, data = work / "page.html", work / "payload.json"
+    page.write_text(client.get("/status").content.decode(), encoding="utf-8")
+    data.write_text(json.dumps(payload), encoding="utf-8")
+    result = subprocess.run([node, str(Path(__file__).parent / "status_page_harness.mjs"), str(page), str(data)],
+                            capture_output=True, text=True)
+    out = json.loads(result.stdout.strip().splitlines()[-1])
+    assert out["ok"], out
+    assert "All checks passing" not in out["badge"], out["badge"]
+    assert "pending" in out["badge"].lower(), out["badge"]
