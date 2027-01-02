@@ -236,9 +236,13 @@ def status_json_flat(request):
     data, source = _numbers()
     body = dict(data) if isinstance(data, dict) else {"generated": False}
     body["numbersSource"] = source
+    # Scanner traffic, not people, is what asks this path: on the sibling Node app it was 267 of 452
+    # requests in a day, from headless browsers and curl on hosting ASNs, and every answer cost a
+    # function invocation. The numbers change only when CI commits them, so let the edge hold them
+    # for an hour; a deployment clears the cache anyway.
     return JsonResponse(body, headers={
         "Access-Control-Allow-Origin": STATUS_ALLOWED_ORIGIN,
-        "Cache-Control": "no-store",
+        "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=600",
     })
 
 
